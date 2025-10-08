@@ -527,8 +527,8 @@ class Scrublet():
 
         x = self._embeddings[embedding_name][:,0]
         y = self._embeddings[embedding_name][:,1]
-        xl = (x.min() - x.ptp() * .05, x.max() + x.ptp() * 0.05)
-        yl = (y.min() - y.ptp() * .05, y.max() + y.ptp() * 0.05)
+        xl = (x.min() - np.ptp(x) * .05, x.max() + np.ptp(x) * 0.05)
+        yl = (y.min() - np.ptp(y) * .05, y.max() + np.ptp(y) * 0.05)
 
         ax = axs[1]
         if score == 'raw':
