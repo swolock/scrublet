@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from . import _backend
 
 class Scrublet():
-    def __init__(self, counts_matrix, total_counts=None, sim_doublet_ratio=2.0, n_neighbors=None, expected_doublet_rate=0.1, stdev_doublet_rate=0.02, random_state=0):
+    def __init__(self, counts_matrix, total_counts=None, sim_doublet_ratio=2.0, n_neighbors=None, expected_doublet_rate=0.1, stdev_doublet_rate=0.02, random_state=0, n_jobs=1, annoy_n_trees=10, annoy_search_k=-1):
         ''' Initialize Scrublet object with counts matrix and doublet prediction parameters
 
         Parameters
@@ -35,6 +35,16 @@ class Scrublet():
         random_state : int, optional (default: 0)
             Random state for doublet simulation, approximate
             nearest neighbor search, and PCA/TruncatedSVD.
+
+        n_jobs : int, optional (default: 1)
+            Number of nearest-neighbor query workers. -1 uses available CPUs.
+            Annoy index construction retains its original threading policy.
+
+        annoy_n_trees : int, optional (default: 10)
+            Number of trees in an approximate-neighbor index.
+
+        annoy_search_k : int, optional (default: -1)
+            Annoy query search budget. -1 uses Annoy's default budget.
 
         Attributes
         ----------
@@ -98,21 +108,32 @@ class Scrublet():
             the doublet neighbors of transcriptome i).
         '''
 
-        if not scipy.sparse.issparse(counts_matrix):
-            counts_matrix = scipy.sparse.csc_matrix(counts_matrix)
-        elif not scipy.sparse.isspmatrix_csc(counts_matrix):
-            counts_matrix = counts_matrix.tocsc()
+        counts_matrix = scipy.sparse.csc_matrix(counts_matrix, copy=True)
+        if min(counts_matrix.shape) == 0:
+            raise ValueError('counts_matrix must contain cells and genes')
+        if (counts_matrix.dtype.kind not in 'biuf'
+                or not np.isfinite(counts_matrix.data).all()
+                or (counts_matrix.data < 0).any()):
+            raise ValueError('counts_matrix must contain finite, nonnegative counts')
+        counts_matrix.sum_duplicates()
 
         # initialize counts matrices
         self._E_obs = counts_matrix
+        # Filtering replaces _E_obs; retain the owned input for repeatable runs.
+        self._E_obs_raw = counts_matrix
         self._E_sim = None
         self._E_obs_norm = None
         self._E_sim_norm = None
 
         if total_counts is None:
-            self._total_counts_obs = self._E_obs.sum(1).A.squeeze()
+            self._total_counts_obs = np.asarray(self._E_obs.sum(1)).ravel()
         else:
-            self._total_counts_obs = total_counts
+            self._total_counts_obs = np.asarray(total_counts, dtype=float).copy()
+        if self._total_counts_obs.shape != (counts_matrix.shape[0],):
+            raise ValueError('total_counts must have one entry per cell')
+        if (not np.isfinite(self._total_counts_obs).all()
+                or (self._total_counts_obs <= 0).any()):
+            raise ValueError('each cell must have a finite, positive total count')
 
         self._gene_filter = np.arange(self._E_obs.shape[1])
         self._embeddings = {}
@@ -122,13 +143,16 @@ class Scrublet():
         self.expected_doublet_rate = expected_doublet_rate
         self.stdev_doublet_rate = stdev_doublet_rate
         self.random_state = random_state
+        self.n_jobs = n_jobs
+        self.annoy_n_trees = annoy_n_trees
+        self.annoy_search_k = annoy_search_k
 
         if self.n_neighbors is None:
             self.n_neighbors = int(round(0.5*np.sqrt(self._E_obs.shape[0])))
 
     ######## Core Scrublet functions ########
 
-    def scrub_doublets(self, synthetic_doublet_umi_subsampling=1.0, use_approx_neighbors=True, distance_metric='euclidean', get_doublet_neighbor_parents=False, min_counts=3, min_cells=3, min_gene_variability_pctl=85, log_transform=False, mean_center=True, normalize_variance=True, n_prin_comps=30, svd_solver='arpack', verbose=True):
+    def scrub_doublets(self, synthetic_doublet_umi_subsampling=1.0, use_approx_neighbors=True, distance_metric='euclidean', get_doublet_neighbor_parents=False, min_counts=3, min_cells=3, min_gene_variability_pctl=85, log_transform=False, mean_center=True, normalize_variance=True, n_prin_comps=30, svd_solver='arpack', verbose=True, memory_efficient=False):
         ''' Standard pipeline for preprocessing, doublet simulation, and doublet prediction
 
         Automatically sets a threshold for calling doublets, but it's best to check 
@@ -200,6 +224,11 @@ class Scrublet():
         verbose : bool, optional (default: True)
             If True, print progress updates.
 
+        memory_efficient : bool, optional (default: False)
+            With mean_center=True and svd_solver='arpack', use implicit centered
+            sparse PCA and project cells in blocks. Normalized counts remain
+            sparse. Small floating-point differences from dense PCA are possible.
+
         Sets
         ----
         doublet_scores_obs_, doublet_errors_obs_,
@@ -210,11 +239,21 @@ class Scrublet():
         doublet_parents_, doublet_neighbor_parents_ 
         '''
         t0 = time.time()
+        if memory_efficient and mean_center and svd_solver != 'arpack':
+            raise ValueError("memory_efficient centered PCA requires svd_solver='arpack'")
 
+        self._E_obs = self._E_obs_raw
         self._E_sim = None
         self._E_obs_norm = None
         self._E_sim_norm = None
         self._gene_filter = np.arange(self._E_obs.shape[1])
+        for name in ('manifold_obs_', 'manifold_sim_', 'doublet_parents_',
+                     'doublet_neighbor_parents_', 'doublet_scores_obs_',
+                     'doublet_scores_sim_', 'doublet_errors_obs_',
+                     'doublet_errors_sim_', 'predicted_doublets_', 'z_scores_',
+                     'threshold_', 'detected_doublet_rate_',
+                     'detectable_doublet_fraction_', 'overall_doublet_rate_'):
+            self.__dict__.pop(name, None)
 
         print_optional('Preprocessing...', verbose)
         pipeline_normalize(self)
@@ -226,19 +265,25 @@ class Scrublet():
         pipeline_normalize(self, postnorm_total=1e6)
         if log_transform:
             pipeline_log_transform(self)
-        if mean_center and normalize_variance:
-            pipeline_zscore(self)
-        elif mean_center:
-            pipeline_mean_center(self)
-        elif normalize_variance: 
-            pipeline_normalize_variance(self)
-
-        if mean_center:
-            print_optional('Embedding transcriptomes using PCA...', verbose)
-            pipeline_pca(self, n_prin_comps=n_prin_comps, random_state=self.random_state, svd_solver=svd_solver)
+        if memory_efficient and mean_center:
+            print_optional('Embedding transcriptomes using sparse centered PCA...', verbose)
+            pipeline_sparse_pca(self, n_prin_comps=n_prin_comps,
+                                normalize_variance=normalize_variance,
+                                random_state=self.random_state)
         else:
-            print_optional('Embedding transcriptomes using Truncated SVD...', verbose)
-            pipeline_truncated_svd(self, n_prin_comps=n_prin_comps, random_state=self.random_state, algorithm=svd_solver)            
+            if mean_center and normalize_variance:
+                pipeline_zscore(self)
+            elif mean_center:
+                pipeline_mean_center(self)
+            elif normalize_variance:
+                pipeline_normalize_variance(self)
+
+            if mean_center:
+                print_optional('Embedding transcriptomes using PCA...', verbose)
+                pipeline_pca(self, n_prin_comps=n_prin_comps, random_state=self.random_state, svd_solver=svd_solver)
+            else:
+                print_optional('Embedding transcriptomes using Truncated SVD...', verbose)
+                pipeline_truncated_svd(self, n_prin_comps=n_prin_comps, random_state=self.random_state, algorithm=svd_solver)
 
         print_optional('Calculating doublet scores...', verbose)
         self.calculate_doublet_scores(
@@ -281,8 +326,8 @@ class Scrublet():
         n_obs = self._E_obs.shape[0]
         n_sim = int(n_obs * sim_doublet_ratio)
 
-        np.random.seed(self.random_state)
-        pair_ix = np.random.randint(0, n_obs, size=(n_sim, 2))
+        rng = np.random.RandomState(self.random_state)
+        pair_ix = rng.randint(0, n_obs, size=(n_sim, 2))
         
         E1 = self._E_obs[pair_ix[:,0],:]
         E2 = self._E_obs[pair_ix[:,1],:]
@@ -370,7 +415,10 @@ class Scrublet():
         k_adj = int(round(k * (1+n_sim/float(n_obs))))
         
         # Find k_adj nearest neighbors
-        neighbors = get_knn_graph(manifold, k=k_adj, dist_metric=distance_metric, approx=use_approx_nn, return_edges=False, random_seed=self.random_state)
+        neighbors = get_knn_graph(
+            manifold, k=k_adj, dist_metric=distance_metric, approx=use_approx_nn,
+            return_edges=False, random_seed=self.random_state, n_jobs=self.n_jobs,
+            n_trees=self.annoy_n_trees, search_k=self.annoy_search_k)
         
         # Calculate doublet score based on ratio of simulated cell neighbors vs. observed cell neighbors
         Ld, se_Ld = _backend.doublet_scores(
@@ -385,10 +433,10 @@ class Scrublet():
         neighbor_parents = None
         if get_neighbor_parents:
             parent_cells = self.doublet_parents_
-            neighbors = neighbors - n_obs
             neighbor_parents = []
             for iCell in range(n_obs):
-                this_doub_neigh = neighbors[iCell,:][neighbors[iCell,:] > -1]
+                row = neighbors[iCell, :]
+                this_doub_neigh = row[row >= n_obs] - n_obs
                 if len(this_doub_neigh) > 0:
                     this_doub_neigh_parents = np.unique(parent_cells[this_doub_neigh,:].flatten())
                     neighbor_parents.append(this_doub_neigh_parents)
@@ -431,6 +479,9 @@ class Scrublet():
                     print("Automatically set threshold at doublet score = {:.2f}".format(threshold))
             except:
                 self.predicted_doublets_ = None
+                for name in ('threshold_', 'z_scores_', 'detected_doublet_rate_',
+                             'detectable_doublet_fraction_', 'overall_doublet_rate_'):
+                    self.__dict__.pop(name, None)
                 if verbose:
                     print("Warning: failed to automatically identify doublet score threshold. Run `call_doublets` with user-specified threshold.")
                 return self.predicted_doublets_

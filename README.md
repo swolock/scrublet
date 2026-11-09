@@ -49,6 +49,20 @@ Set `SCRUBLET_DISABLE_NATIVE=1` before installation or import to select the Pyth
 backend. For tests and reproducible benchmarks, see
 [the acceleration notes](docs/acceleration.md).
 
+To enable parallel nearest-neighbor queries and centered sparse PCA:
+
+```python
+scrub = scr.Scrublet(counts_matrix, n_jobs=4)
+doublet_scores, predicted_doublets = scrub.scrub_doublets(memory_efficient=True)
+```
+
+`n_jobs` defaults to 1; `-1` uses available CPUs for queries. The optional
+`memory_efficient=True` path preserves centering and requires `svd_solver='arpack'`
+(the default). It keeps normalized counts sparse and projects cells in blocks.
+Repeated calls start from the owned original counts rather than filtering an
+already filtered matrix. Integer seeds preserve simulation sequences without
+changing NumPy's global random state.
+
 #### Old versions:
 Previous versions can be found [here](./old_versions/).
 
