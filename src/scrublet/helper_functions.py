@@ -5,6 +5,7 @@ import scipy.sparse
 from sklearn.decomposition import PCA,TruncatedSVD
 from sklearn.neighbors import NearestNeighbors
 import time
+from . import _backend
 
 ########## PREPROCESSING PIPELINE
 
@@ -58,8 +59,8 @@ def pipeline_normalize_variance(self):
     return 
 
 def pipeline_zscore(self):
-    gene_means = self._E_obs_norm.mean(0)
-    gene_stdevs = np.sqrt(sparse_var(self._E_obs_norm))
+    gene_means, gene_variances = _backend.sparse_moments(self._E_obs_norm)
+    gene_stdevs = np.sqrt(gene_variances)
     self._E_obs_norm = np.array(sparse_zscore(self._E_obs_norm, gene_means, gene_stdevs))
     if self._E_sim_norm is not None:
         self._E_sim_norm = np.array(sparse_zscore(self._E_sim_norm, gene_means, gene_stdevs))
@@ -80,11 +81,11 @@ def pipeline_pca(self, n_prin_comps=50, random_state=0, svd_solver='arpack'):
     if scipy.sparse.issparse(self._E_obs_norm):
         X_obs = self._E_obs_norm.toarray()
     else:
-        X_obs = self._E_obs_norm
+        X_obs = np.asarray(self._E_obs_norm)
     if scipy.sparse.issparse(self._E_sim_norm):
         X_sim = self._E_sim_norm.toarray()
     else:
-        X_sim = self._E_sim_norm
+        X_sim = np.asarray(self._E_sim_norm)
 
     pca = PCA(n_components=n_prin_comps, random_state=random_state, svd_solver=svd_solver).fit(X_obs)
     self.set_manifold(pca.transform(X_obs), pca.transform(X_sim)) 
@@ -150,18 +151,12 @@ def make_genes_unique(orig_gene_list):
 def sparse_var(E, axis=0):
     ''' variance across the specified axis '''
 
-    mean_gene = E.mean(axis=axis).A.squeeze()
-    tmp = E.copy()
-    tmp.data **= 2
-    return tmp.mean(axis=axis).A.squeeze() - mean_gene ** 2
+    return _backend.sparse_moments(E, axis=axis)[1].squeeze()
 
 def sparse_multiply(E, a):
     ''' multiply each row of E by a scalar '''
 
-    nrow = E.shape[0]
-    w = scipy.sparse.lil_matrix((nrow, nrow))
-    w.setdiag(a)
-    return w * E
+    return _backend.scale_rows(E, a)
 
 def sparse_zscore(E, gene_mean=None, gene_stdev=None):
     ''' z-score normalize each column of E '''
@@ -219,14 +214,10 @@ def get_vscores(E, min_mean=0, nBins=50, fit_percentile=0.1, error_wt=1):
 
     ncell = E.shape[0]
 
-    mu_gene = E.mean(axis=0).A.squeeze()
+    mu_gene, var_gene = _backend.sparse_moments(E, axis=0)
     gene_ix = np.nonzero(mu_gene > min_mean)[0]
     mu_gene = mu_gene[gene_ix]
-
-    tmp = E[:,gene_ix]
-    tmp.data **= 2
-    var_gene = tmp.mean(axis=0).A.squeeze() - mu_gene ** 2
-    del tmp
+    var_gene = var_gene[gene_ix]
     FF_gene = var_gene / mu_gene
 
     data_x = np.log(mu_gene)
@@ -304,9 +295,8 @@ def tot_counts_norm(E, total_counts = None, exclude_dominant_frac = 1, included 
                 tots_use = E.sum(axis=1)
             else:
                 tots = E.sum(axis=1)
-                wtmp = scipy.sparse.lil_matrix((ncell, ncell))
-                wtmp.setdiag(1. / tots)
-                included = np.asarray(~(((wtmp * E) > exclude_dominant_frac).sum(axis=0) > 0))[0,:]
+                scaled = sparse_multiply(E, 1. / np.asarray(tots).ravel())
+                included = np.asarray(~((scaled > exclude_dominant_frac).sum(axis=0) > 0))[0,:]
                 tots_use = E[:,included].sum(axis = 1)
                 print('Excluded %i genes from normalization' %(np.sum(~included)))
         else:
@@ -317,9 +307,7 @@ def tot_counts_norm(E, total_counts = None, exclude_dominant_frac = 1, included 
     if target_total is None:
         target_total = np.mean(tots_use)
 
-    w = scipy.sparse.lil_matrix((ncell, ncell))
-    w.setdiag(float(target_total) / tots_use)
-    Enorm = w * E
+    Enorm = sparse_multiply(E, float(target_total) / np.asarray(tots_use).ravel())
 
     return Enorm.tocsc()
 

@@ -1,0 +1,4 @@
+include requirements.txt
+include src/scrublet/_native.c
+recursive-include benchmarks *.py
+recursive-include docs *.md *.json

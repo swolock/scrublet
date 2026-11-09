@@ -33,6 +33,22 @@ pip install -r requirements.txt
 pip install --upgrade .
 ```
 
+#### Native C acceleration:
+Source installs build an optional C extension for sparse moments, row
+normalization, and Bayesian doublet scoring. The existing Python API is unchanged;
+PCA/SVD and nearest-neighbor search continue to use scikit-learn and Annoy.
+A C compiler and Python development headers are required to build the extension.
+If compilation is unavailable, installation falls back to NumPy/SciPy.
+
+```python
+import scrublet as scr
+print(scr.get_backend())  # 'c' or 'python'
+```
+
+Set `SCRUBLET_DISABLE_NATIVE=1` before installation or import to select the Python
+backend. For tests and reproducible benchmarks, see
+[the acceleration notes](docs/acceleration.md).
+
 #### Old versions:
 Previous versions can be found [here](./old_versions/).
 

@@ -1,0 +1,58 @@
+{
+  "baseline_commit": "67f8ecb",
+  "cpu": "AMD Ryzen 7 8845H w/ Radeon 780M Graphics",
+  "compiler": "GCC 16.2.1",
+  "matrix_seed": 42,
+  "pipeline_seed": 17,
+  "pipeline_enabled": true,
+  "pipeline_components": 20,
+  "pipeline_solver": "randomized",
+  "pipeline_approx_neighbors": true,
+  "python": "3.12.15",
+  "platform": "Linux-7.2.15-300.fc45.x86_64-x86_64-with-glibc2.44",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "workload": {
+    "cells": 10000,
+    "genes": 2000,
+    "density": 0.05,
+    "neighbors": 150,
+    "repeats": 5,
+    "pipeline": false,
+    "baseline_source": "/tmp/scrublet-original/src/scrublet"
+  },
+  "nnz": 864526,
+  "blas_threads": 1,
+  "results": [
+    {
+      "name": "sparse_moments",
+      "baseline_seconds": 0.00355763499828754,
+      "c_seconds": 0.0005463369961944409,
+      "speedup": 6.511795875198942
+    },
+    {
+      "name": "row_normalization",
+      "baseline_seconds": 0.02586690499447286,
+      "c_seconds": 0.0013583190011559054,
+      "speedup": 19.043321173053297
+    },
+    {
+      "name": "doublet_scores",
+      "baseline_seconds": 0.009326539002358913,
+      "c_seconds": 0.0029445609980029985,
+      "speedup": 3.1673784338936
+    },
+    {
+      "name": "pipeline_vs_new_python_fallback",
+      "baseline_seconds": 5.11203022099653,
+      "c_seconds": 4.9083533529992565,
+      "speedup": 1.0414959668445256
+    },
+    {
+      "name": "pipeline_vs_original_source",
+      "baseline_seconds": 5.2139195170020685,
+      "c_seconds": 4.106074942006671,
+      "speedup": 1.2698062238615608
+    }
+  ]
+}

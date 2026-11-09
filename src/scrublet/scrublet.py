@@ -1,6 +1,7 @@
 from .helper_functions import *
 from sklearn.decomposition import PCA, TruncatedSVD
 import matplotlib.pyplot as plt
+from . import _backend
 
 class Scrublet():
     def __init__(self, counts_matrix, total_counts=None, sim_doublet_ratio=2.0, n_neighbors=None, expected_doublet_rate=0.1, stdev_doublet_rate=0.02, random_state=0):
@@ -362,11 +363,8 @@ class Scrublet():
 
     def _nearest_neighbor_classifier(self, k=40, use_approx_nn=True, distance_metric='euclidean', exp_doub_rate=0.1, stdev_doub_rate=0.03, get_neighbor_parents=False):
         manifold = np.vstack((self.manifold_obs_, self.manifold_sim_))
-        doub_labels = np.concatenate((np.zeros(self.manifold_obs_.shape[0], dtype=int), 
-                                      np.ones(self.manifold_sim_.shape[0], dtype=int)))
-
-        n_obs = np.sum(doub_labels == 0)
-        n_sim = np.sum(doub_labels == 1)
+        n_obs = self.manifold_obs_.shape[0]
+        n_sim = self.manifold_sim_.shape[0]
         
         # Adjust k (number of nearest neighbors) based on the ratio of simulated to observed cells
         k_adj = int(round(k * (1+n_sim/float(n_obs))))
@@ -375,29 +373,13 @@ class Scrublet():
         neighbors = get_knn_graph(manifold, k=k_adj, dist_metric=distance_metric, approx=use_approx_nn, return_edges=False, random_seed=self.random_state)
         
         # Calculate doublet score based on ratio of simulated cell neighbors vs. observed cell neighbors
-        doub_neigh_mask = doub_labels[neighbors] == 1
-        n_sim_neigh = doub_neigh_mask.sum(1)
-        n_obs_neigh = doub_neigh_mask.shape[1] - n_sim_neigh
-        
-        rho = exp_doub_rate
-        r = n_sim / float(n_obs)
-        nd = n_sim_neigh.astype(float)
-        ns = n_obs_neigh.astype(float)
-        N = float(k_adj)
-        
-        # Bayesian
-        q=(nd+1)/(N+2)
-        Ld = q*rho/r/(1-rho-q*(1-rho-rho/r))
+        Ld, se_Ld = _backend.doublet_scores(
+            neighbors, n_obs, n_sim, exp_doub_rate, stdev_doub_rate)
 
-        se_q = np.sqrt(q*(1-q)/(N+3))
-        se_rho = stdev_doub_rate
-
-        se_Ld = q*rho/r / (1-rho-q*(1-rho-rho/r))**2 * np.sqrt((se_q/q*(1-rho))**2 + (se_rho/rho*(1-q))**2)
-
-        self.doublet_scores_obs_ = Ld[doub_labels == 0]
-        self.doublet_scores_sim_ = Ld[doub_labels == 1]
-        self.doublet_errors_obs_ = se_Ld[doub_labels==0]
-        self.doublet_errors_sim_ = se_Ld[doub_labels==1]
+        self.doublet_scores_obs_ = Ld[:n_obs]
+        self.doublet_scores_sim_ = Ld[n_obs:]
+        self.doublet_errors_obs_ = se_Ld[:n_obs]
+        self.doublet_errors_sim_ = se_Ld[n_obs:]
 
         # get parents of doublet neighbors, if requested
         neighbor_parents = None
@@ -412,7 +394,8 @@ class Scrublet():
                     neighbor_parents.append(this_doub_neigh_parents)
                 else:
                     neighbor_parents.append([])
-            self.doublet_neighbor_parents_ = np.array(neighbor_parents)
+            self.doublet_neighbor_parents_ = np.empty(n_obs, dtype=object)
+            self.doublet_neighbor_parents_[:] = neighbor_parents
         return
     
     def call_doublets(self, threshold=None, verbose=True):
