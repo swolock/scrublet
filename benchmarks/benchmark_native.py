@@ -134,8 +134,12 @@ def main():
     n_sim = 2 * args.cells
     neighbors = rng.randint(0, args.cells + n_sim,
                             size=(args.cells + n_sim, args.neighbors))
+    parents = rng.randint(0, args.cells, size=(n_sim, 2))
     with threadpool_limits(limits=1):
         results = [
+            compare('pair_simulation',
+                    lambda: counts[parents[:, 0]] + counts[parents[:, 1]],
+                    lambda: _backend.simulate_pairs(counts, parents), args.repeats),
             compare('sparse_moments', lambda: legacy_moments(counts),
                     lambda: _backend.sparse_moments(counts), args.repeats),
             compare('row_normalization', lambda: legacy_scale(counts, factors),

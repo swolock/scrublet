@@ -92,3 +92,34 @@ def doublet_scores(neighbors, n_obs, n_sim, rho, stdev_rho):
     errors = q * rho / r / denominator**2 * np.sqrt(
         (se_q / q * (1 - rho))**2 + (stdev_rho / rho * (1 - q))**2)
     return scores, errors
+
+
+def simulate_pairs(matrix, parents, preserve_order=False):
+    """Add CSR parent rows without allocating two sampled count matrices.
+
+    Native kernels retain the input value dtype; other dtypes use SciPy.
+    preserve_order uses legacy CSC indexing/addition for seeded subsampling:
+    SciPy's unsorted output order determines which binomial draw each UMI gets.
+    """
+    parents = np.asarray(parents)
+    if parents.ndim != 2 or parents.shape[1] != 2 or parents.dtype.kind not in 'iu':
+        raise ValueError('parents must be an integer array with shape (n_doublets, 2)')
+    if np.any(parents < 0) or np.any(parents >= matrix.shape[0]):
+        raise ValueError('parent index out of bounds')
+    if preserve_order:
+        matrix = matrix.tocsc()
+        return matrix[parents[:, 0]] + matrix[parents[:, 1]]
+    matrix = matrix.tocsr()
+    if not matrix.has_canonical_format:
+        matrix = matrix.copy()
+        matrix.sum_duplicates()
+    supported = matrix.dtype.newbyteorder('=') in (
+        np.dtype('int32'), np.dtype('int64'), np.dtype('float32'), np.dtype('float64'))
+    if _native is not None and supported:
+        data, indices, indptr = _native.simulate_pairs(
+            matrix.data, matrix.indices, matrix.indptr, parents, matrix.shape[1])
+        result = sparse.csc_matrix((data, indices, indptr),
+                                   shape=(len(parents), matrix.shape[1]))
+    else:
+        result = matrix[parents[:, 0]] + matrix[parents[:, 1]]
+    return result.tocsc()

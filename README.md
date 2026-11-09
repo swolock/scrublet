@@ -63,6 +63,19 @@ Repeated calls start from the owned original counts rather than filtering an
 already filtered matrix. Integer seeds preserve simulation sequences without
 changing NumPy's global random state.
 
+Doublet simulation now merges CSR parent rows directly into its CSC output to
+reduce peak memory. Seeded UMI subsampling retains the legacy storage-order path.
+The [experimental-label validation report](docs/biological_validation.md) compares
+three public cohorts across three seeds. Optimized observed scores and calls
+match the original on these cohorts; automatic thresholds can still have low
+recall and vary substantially between seeds. Check the score histogram and
+interpret calls in the context of the sample.
+
+Precompiled Linux/macOS/Windows wheel builds are configured in
+[the wheel workflow](.github/workflows/wheels.yml). It produces CI artifacts
+without publishing to PyPI. Runtime NumPy is required to be at least 1.23.5,
+consistent with the build requirements.
+
 #### Old versions:
 Previous versions can be found [here](./old_versions/).
 

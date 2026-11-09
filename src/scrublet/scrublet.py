@@ -329,14 +329,14 @@ class Scrublet():
         rng = np.random.RandomState(self.random_state)
         pair_ix = rng.randint(0, n_obs, size=(n_sim, 2))
         
-        E1 = self._E_obs[pair_ix[:,0],:]
-        E2 = self._E_obs[pair_ix[:,1],:]
+        simulated = _backend.simulate_pairs(
+            self._E_obs, pair_ix, preserve_order=synthetic_doublet_umi_subsampling < 1)
         tots1 = self._total_counts_obs[pair_ix[:,0]]
         tots2 = self._total_counts_obs[pair_ix[:,1]]
         if synthetic_doublet_umi_subsampling < 1:
-            self._E_sim, self._total_counts_sim = subsample_counts(E1+E2, synthetic_doublet_umi_subsampling, tots1+tots2, random_seed=self.random_state)
+            self._E_sim, self._total_counts_sim = subsample_counts(simulated, synthetic_doublet_umi_subsampling, tots1+tots2, random_seed=self.random_state)
         else:
-            self._E_sim = E1+E2
+            self._E_sim = simulated
             self._total_counts_sim = tots1+tots2
         self.doublet_parents_ = pair_ix
         return

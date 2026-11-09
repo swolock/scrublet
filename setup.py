@@ -26,5 +26,5 @@ setuptools.setup(
         ),
     ],
     extras_require={'test': ['pytest']},
-    install_requires=['cython', 'numpy', 'scipy', 'scikit-learn', 'scikit-image', 'matplotlib', 'annoy', 'numba', 'pandas', 'umap-learn'],
+    install_requires=['cython', 'numpy>=1.23.5', 'scipy', 'scikit-learn', 'scikit-image', 'matplotlib', 'annoy', 'numba', 'pandas', 'umap-learn'],
     )

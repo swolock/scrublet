@@ -190,6 +190,182 @@ fail:
     return NULL;
 }
 
+/* CSR indices may be int32 or int64; do not widen an entire sparse matrix. */
+typedef struct { const void *data; int type; } IndexView;
+
+static npy_int64 index_at(IndexView view, npy_intp i)
+{
+    return view.type == NPY_INT32 ? ((const npy_int32 *)view.data)[i]
+                                 : ((const npy_int64 *)view.data)[i];
+}
+
+static void index_put(void *data, int type, npy_intp i, npy_int64 value)
+{
+    if (type == NPY_INT32)
+        ((npy_int32 *)data)[i] = (npy_int32)value;
+    else
+        ((npy_int64 *)data)[i] = value;
+}
+
+/* First pass counts columns, second pass writes directly into the final CSC.
+ * Unsigned integer addition reproduces NumPy's wraparound without signed UB. */
+#define DEFINE_MERGE_ROW(NAME, TYPE, ADD)                                      \
+static npy_intp merge_row_##NAME(const void *raw, IndexView indices,            \
+        npy_intp a, npy_intp a_end, npy_intp b, npy_intp b_end,                 \
+        void *output, void *rows, int out_type, npy_intp row, npy_intp *positions) \
+{                                                                            \
+    const TYPE *values = (const TYPE *)raw;                                   \
+    npy_intp count = 0;                                                       \
+    while (a < a_end || b < b_end) {                                         \
+        TYPE value;                                                          \
+        npy_int64 column;                                                    \
+        if (b == b_end || (a < a_end && index_at(indices, a) < index_at(indices, b))) { \
+            column = index_at(indices, a); value = values[a++];                \
+        } else if (a == a_end || index_at(indices, b) < index_at(indices, a)) { \
+            column = index_at(indices, b); value = values[b++];                \
+        } else {                                                             \
+            TYPE left = values[a++], right = values[b++];                     \
+            column = index_at(indices, a - 1); value = (ADD);                 \
+        }                                                                    \
+        if (value != 0) {                                                    \
+            if (output != NULL) {                                            \
+                npy_intp position = positions[column]++;                     \
+                ((TYPE *)output)[position] = value;                           \
+                index_put(rows, out_type, position, row);                     \
+            } else {                                                         \
+                ++positions[column + 1];                                     \
+            }                                                                \
+            ++count;                                                         \
+        }                                                                    \
+    }                                                                        \
+    return count;                                                            \
+}
+
+DEFINE_MERGE_ROW(int32, npy_int32, (npy_int32)((npy_uint32)left + (npy_uint32)right))
+DEFINE_MERGE_ROW(int64, npy_int64, (npy_int64)((npy_uint64)left + (npy_uint64)right))
+DEFINE_MERGE_ROW(float32, npy_float32, left + right)
+DEFINE_MERGE_ROW(float64, npy_float64, left + right)
+#undef DEFINE_MERGE_ROW
+
+typedef npy_intp (*MergeRow)(const void *, IndexView, npy_intp, npy_intp,
+                            npy_intp, npy_intp, void *, void *, int, npy_intp, npy_intp *);
+
+static PyObject *simulate_pairs(PyObject *self, PyObject *args)
+{
+    PyObject *data_obj, *indices_obj, *ptr_obj, *parents_obj;
+    Py_ssize_t n_cols;
+    PyArrayObject *data = NULL, *indices = NULL, *ptr = NULL, *parents = NULL;
+    PyArrayObject *out_data = NULL, *out_indices = NULL, *out_ptr = NULL, *counts = NULL;
+    if (!PyArg_ParseTuple(args, "OOOOn", &data_obj, &indices_obj, &ptr_obj,
+                          &parents_obj, &n_cols))
+        return NULL;
+    data = (PyArrayObject *)PyArray_CheckFromAny(data_obj, NULL, 0, 0,
+                                               NPY_ARRAY_IN_ARRAY | NPY_ARRAY_NOTSWAPPED, NULL);
+    indices = (PyArrayObject *)PyArray_CheckFromAny(indices_obj, NULL, 0, 0,
+                                                  NPY_ARRAY_IN_ARRAY | NPY_ARRAY_NOTSWAPPED, NULL);
+    ptr = (PyArrayObject *)PyArray_CheckFromAny(ptr_obj, NULL, 0, 0,
+                                              NPY_ARRAY_IN_ARRAY | NPY_ARRAY_NOTSWAPPED, NULL);
+    parents = (PyArrayObject *)PyArray_FROM_OTF(parents_obj, NPY_INTP, NPY_ARRAY_IN_ARRAY);
+    if (!data || !indices || !ptr || !parents)
+        goto fail;
+    int type = PyArray_TYPE(data), index_type = PyArray_TYPE(indices), ptr_type = PyArray_TYPE(ptr);
+    MergeRow merge;
+    switch (type) {
+        case NPY_INT32: merge = merge_row_int32; break;
+        case NPY_INT64: merge = merge_row_int64; break;
+        case NPY_FLOAT32: merge = merge_row_float32; break;
+        case NPY_FLOAT64: merge = merge_row_float64; break;
+        default:
+            PyErr_SetString(PyExc_TypeError, "unsupported CSR data dtype");
+            goto fail;
+    }
+    if ((index_type != NPY_INT32 && index_type != NPY_INT64) ||
+            (ptr_type != NPY_INT32 && ptr_type != NPY_INT64) ||
+            PyArray_NDIM(data) != 1 || PyArray_NDIM(indices) != 1 ||
+            PyArray_NDIM(ptr) != 1 || PyArray_NDIM(parents) != 2 ||
+            PyArray_DIM(parents, 1) != 2 || n_cols < 0 || n_cols == NPY_MAX_INTP) {
+        PyErr_SetString(PyExc_ValueError, "invalid CSR buffers or parent array");
+        goto fail;
+    }
+    IndexView columns = {PyArray_DATA(indices), index_type};
+    IndexView offsets = {PyArray_DATA(ptr), ptr_type};
+    npy_intp n_rows = PyArray_SIZE(ptr) - 1, nnz = PyArray_SIZE(data);
+    npy_intp n_sim = PyArray_DIM(parents, 0);
+    if (n_rows < 0 || PyArray_SIZE(indices) != nnz || index_at(offsets, 0) != 0 ||
+            index_at(offsets, n_rows) != nnz || n_sim == NPY_MAX_INTP) {
+        PyErr_SetString(PyExc_ValueError, "inconsistent CSR buffer lengths");
+        goto fail;
+    }
+    for (npy_intp row = 0; row < n_rows; ++row) {
+        npy_int64 start = index_at(offsets, row), stop = index_at(offsets, row + 1);
+        if (start < 0 || start > stop || stop > nnz) {
+            PyErr_SetString(PyExc_ValueError, "invalid CSR indptr");
+            goto fail;
+        }
+        npy_int64 last = -1;
+        for (npy_intp i = (npy_intp)start; i < stop; ++i) {
+            npy_int64 column = index_at(columns, i);
+            if (column <= last || column >= n_cols) {
+                PyErr_SetString(PyExc_ValueError, "CSR rows must have sorted, unique, in-bounds columns");
+                goto fail;
+            }
+            last = column;
+        }
+    }
+    const npy_intp *pairs = (const npy_intp *)PyArray_DATA(parents);
+    for (npy_intp i = 0; i < PyArray_SIZE(parents); ++i) {
+        if (pairs[i] < 0 || pairs[i] >= n_rows) {
+            PyErr_SetString(PyExc_ValueError, "parent index out of bounds");
+            goto fail;
+        }
+    }
+    npy_intp ptr_size = n_cols + 1;
+    counts = (PyArrayObject *)PyArray_ZEROS(1, &ptr_size, NPY_INTP, 0);
+    if (!counts)
+        goto fail;
+    npy_intp *p = (npy_intp *)PyArray_DATA(counts);
+    const void *values = PyArray_DATA(data);
+    int overflow = 0;
+    npy_intp out_nnz = 0;
+    Py_BEGIN_ALLOW_THREADS
+    for (npy_intp row = 0; row < n_sim; ++row) {
+        npy_intp a = pairs[2 * row], b = pairs[2 * row + 1];
+        npy_intp count = merge(values, columns, index_at(offsets, a), index_at(offsets, a + 1),
+                               index_at(offsets, b), index_at(offsets, b + 1), NULL, NULL, 0, row, p);
+        if (count > NPY_MAX_INTP - out_nnz) { overflow = 1; break; }
+        out_nnz += count;
+    }
+    Py_END_ALLOW_THREADS
+    if (overflow) {
+        PyErr_SetString(PyExc_OverflowError, "simulated matrix is too large");
+        goto fail;
+    }
+    for (npy_intp j = 0; j < n_cols; ++j)
+        p[j + 1] += p[j];
+    int out_type = (out_nnz <= NPY_MAX_INT32 && n_sim <= NPY_MAX_INT32) ? NPY_INT32 : NPY_INT64;
+    out_data = (PyArrayObject *)PyArray_SimpleNew(1, &out_nnz, type);
+    out_indices = (PyArrayObject *)PyArray_SimpleNew(1, &out_nnz, out_type);
+    out_ptr = (PyArrayObject *)PyArray_SimpleNew(1, &ptr_size, out_type);
+    if (!out_data || !out_indices || !out_ptr)
+        goto fail;
+    for (npy_intp j = 0; j <= n_cols; ++j)
+        index_put(PyArray_DATA(out_ptr), out_type, j, p[j]);
+    void *output = PyArray_DATA(out_data), *output_rows = PyArray_DATA(out_indices);
+    Py_BEGIN_ALLOW_THREADS
+    for (npy_intp row = 0; row < n_sim; ++row) {
+        npy_intp a = pairs[2 * row], b = pairs[2 * row + 1];
+        merge(values, columns, index_at(offsets, a), index_at(offsets, a + 1),
+              index_at(offsets, b), index_at(offsets, b + 1), output, output_rows, out_type, row, p);
+    }
+    Py_END_ALLOW_THREADS
+    Py_DECREF(data); Py_DECREF(indices); Py_DECREF(ptr); Py_DECREF(parents); Py_DECREF(counts);
+    return Py_BuildValue("NNN", out_data, out_indices, out_ptr);
+fail:
+    Py_XDECREF(data); Py_XDECREF(indices); Py_XDECREF(ptr); Py_XDECREF(parents);
+    Py_XDECREF(out_data); Py_XDECREF(out_indices); Py_XDECREF(out_ptr); Py_XDECREF(counts);
+    return NULL;
+}
+
 static PyMethodDef methods[] = {
     {"sparse_moments", sparse_moments, METH_VARARGS,
      "Mean and variance of canonical compressed sparse segments."},
@@ -197,6 +373,8 @@ static PyMethodDef methods[] = {
      "Scale CSC data using row indices."},
     {"doublet_scores", doublet_scores, METH_VARARGS,
      "Calculate Bayesian doublet scores and errors from neighbor indices."},
+    {"simulate_pairs", simulate_pairs, METH_VARARGS,
+     "Merge parent CSR rows directly into a simulated CSC matrix."},
     {NULL, NULL, 0, NULL}
 };
 

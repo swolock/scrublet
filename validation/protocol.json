@@ -1,0 +1,11 @@
+{
+  "purpose": "Software equivalence and experimental-label detection accuracy; no label-based tuning",
+  "seeds": [0, 1, 2],
+  "model": {"expected_doublet_rate": 0.1, "stdev_doublet_rate": 0.02, "sim_doublet_ratio": 2.0},
+  "pipeline": {"min_counts": 3, "min_cells": 3, "min_gene_variability_pctl": 85, "n_prin_comps": 30, "svd_solver": "arpack", "mean_center": true, "normalize_variance": true, "log_transform": false, "synthetic_doublet_umi_subsampling": 1.0},
+  "fixed_threshold": 0.15,
+  "bootstrap": {"replicates": 200, "seed": 2718, "method": "paired stratified cell bootstrap; within-dataset uncertainty only"},
+  "neighbors": {"audit_queries": 512, "audit_seed": 2026, "high_recall_n_trees": 50, "exact_full_max_cells": 5000},
+  "engineering_tolerances": {"maximum_auroc_drop": 0.005, "maximum_ap_drop": 0.01, "minimum_automatic_call_agreement": 0.99},
+  "notes": ["Tolerances are engineering regression criteria, not a general biological-validity guarantee.", "Labels are read only after scoring. Default expected rate is fixed rather than estimated from truth labels.", "No experimental-label assay captures every same-donor, same-hash, or transcriptionally homotypic doublet."]
+}

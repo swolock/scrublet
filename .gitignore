@@ -7,3 +7,5 @@ build/
 dist/
 .pytest_cache/
 .venv/
+validation_data/
+validation_results/
