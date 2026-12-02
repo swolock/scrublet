@@ -1,0 +1,3599 @@
+{
+  "protocol": {
+    "purpose": "Software equivalence and experimental-label detection accuracy; no label-based tuning",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "model": {
+      "expected_doublet_rate": 0.1,
+      "stdev_doublet_rate": 0.02,
+      "sim_doublet_ratio": 2.0
+    },
+    "pipeline": {
+      "min_counts": 3,
+      "min_cells": 3,
+      "min_gene_variability_pctl": 85,
+      "n_prin_comps": 30,
+      "svd_solver": "arpack",
+      "mean_center": true,
+      "normalize_variance": true,
+      "log_transform": false,
+      "synthetic_doublet_umi_subsampling": 1.0
+    },
+    "fixed_threshold": 0.15,
+    "bootstrap": {
+      "replicates": 200,
+      "seed": 2718,
+      "method": "paired stratified cell bootstrap; within-dataset uncertainty only"
+    },
+    "neighbors": {
+      "audit_queries": 512,
+      "audit_seed": 2026,
+      "high_recall_n_trees": 50,
+      "exact_full_max_cells": 5000
+    },
+    "engineering_tolerances": {
+      "maximum_auroc_drop": 0.005,
+      "maximum_ap_drop": 0.01,
+      "minimum_automatic_call_agreement": 0.99
+    },
+    "notes": [
+      "Tolerances are engineering regression criteria, not a general biological-validity guarantee.",
+      "Labels are read only after scoring. Default expected rate is fixed rather than estimated from truth labels.",
+      "No experimental-label assay captures every same-donor, same-hash, or transcriptionally homotypic doublet."
+    ]
+  },
+  "protocol_sha256": "d0228a5fb557f84fc0ab6b911bc6f36ae2576e534dc58dee9bb9486105324140",
+  "datasets": {
+    "J293t-dm": {
+      "dataset": "J293t-dm",
+      "record_doi": "10.5281/zenodo.4062232",
+      "source": {
+        "member": "real_datasets/J293t-dm.rds",
+        "range": [
+          562783894,
+          566691071
+        ],
+        "compressed_size": 3907122,
+        "size": 3933685,
+        "crc32": 3417740862,
+        "sha256": "0e9b0d1473ee04f6d145747d20c52b83d0945c6c2a752e4424cb594cbec4aa9d",
+        "cells": 500,
+        "genes": 16374,
+        "assay": "demuxlet genotype annotation",
+        "tissue": "Jurkat and HEK293T cell-line mixture"
+      },
+      "shape": [
+        500,
+        16374
+      ],
+      "nnz": 1718148,
+      "doublets": 42,
+      "label_alignment": "original RDS column order; named labels checked when present",
+      "counts_sha256": "054e42c1d5f80398b21d3e8b79d1dd8381f1dc7c81a3931d53a3c88afbefe604",
+      "labels_sha256": "d6d72b5e13d62da6783721eac583a1cb48e24a458c080ba86df375c55acb7188"
+    },
+    "pbmc-1A-dm": {
+      "dataset": "pbmc-1A-dm",
+      "record_doi": "10.5281/zenodo.4062232",
+      "source": {
+        "member": "real_datasets/pbmc-1A-dm.rds",
+        "range": [
+          672150211,
+          675207278
+        ],
+        "compressed_size": 3057010,
+        "size": 3072519,
+        "crc32": 1431959803,
+        "sha256": "daa2f20fac68519bd35a8ca09095b106c92716b4e54deafde4f9f00b21b1e7f1",
+        "cells": 3298,
+        "genes": 15170,
+        "assay": "demuxlet genotype annotation",
+        "tissue": "human PBMC"
+      },
+      "shape": [
+        3298,
+        15170
+      ],
+      "nnz": 1397254,
+      "doublets": 120,
+      "label_alignment": "original RDS column order; named labels checked when present",
+      "counts_sha256": "1a0fa96784bb59311f0d91d200a4f294efd389e28945f25e7a19531619d180a8",
+      "labels_sha256": "7d5dafded99b9e2a775199dad3d078923cba7255f5258a13fff8935028cbb75f"
+    },
+    "pbmc-ch": {
+      "dataset": "pbmc-ch",
+      "record_doi": "10.5281/zenodo.4062232",
+      "source": {
+        "member": "real_datasets/pbmc-ch.rds",
+        "range": [
+          719015504,
+          730707664
+        ],
+        "compressed_size": 11692106,
+        "size": 11730242,
+        "crc32": 449389845,
+        "sha256": "2613fa48d1ab18ff3eb63b7d5523d2cc2ebb12c099ef2e9c1a65b16d329f8205",
+        "cells": 15272,
+        "genes": 21639,
+        "assay": "Cell Hashing experimental annotation",
+        "tissue": "human PBMC"
+      },
+      "shape": [
+        15272,
+        21639
+      ],
+      "nnz": 5741538,
+      "doublets": 2545,
+      "label_alignment": "original RDS column order; named labels checked when present",
+      "counts_sha256": "d81dbda12c96a747f8cfdbb609147bd154682a3b866257aaa989185487c99261",
+      "labels_sha256": "1391d89b62b1a92e9911457a4e052bdaa875412b2d859afb1e1c2017099bb2db"
+    }
+  },
+  "environment": {
+    "python": "3.12.15",
+    "platform": "Linux-7.2.15-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "packages": {
+      "numpy": "2.5.4",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "annoy": "1.17.3"
+    },
+    "blas_threads": 1
+  },
+  "source_sha256": {
+    "src/scrublet/scrublet.py": "e09b81613cff767ea910f06e41e68b73a92e326e39a164d8f8ff6bdb3c965eda",
+    "src/scrublet/helper_functions.py": "a0931c858eb754ade232eaad3bd07d01a20267e7550a67ffaa7c632bf4c6a858",
+    "src/scrublet/_backend.py": "f9e7f257b54f335087351b6c3cd6d6909e1c89aa6494bbef52ad1dc2fbacc417",
+    "src/scrublet/_native.c": "b37e8c9fee45b4aaa1797a0a580afacfb647c1f49aa4c4e3d12dfea6010b6a36"
+  },
+  "groups": [
+    {
+      "dataset": "J293t-dm",
+      "config": "original",
+      "runs": 3,
+      "mean_auroc": 0.5761852776044916,
+      "std_auroc": 0.008526473445312896,
+      "mean_average_precision": 0.24616544340645044,
+      "std_average_precision": 0.007892547006070385,
+      "median_seconds": 0.22182503899966832,
+      "median_peak_rss_mib": 267.8359375
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "previous",
+      "runs": 3,
+      "mean_auroc": 0.5761852776044916,
+      "std_auroc": 0.008526473445312896,
+      "mean_average_precision": 0.24616544340645044,
+      "std_average_precision": 0.007892547006070385,
+      "median_seconds": 0.16272095999738667,
+      "median_peak_rss_mib": 270.78515625
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "current_serial",
+      "runs": 3,
+      "mean_auroc": 0.5761852776044916,
+      "std_auroc": 0.008526473445312896,
+      "mean_average_precision": 0.24616544340645044,
+      "std_average_precision": 0.007892547006070385,
+      "median_seconds": 0.16595559001143556,
+      "median_peak_rss_mib": 262.8359375
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "optimized",
+      "runs": 3,
+      "mean_auroc": 0.5761852776044916,
+      "std_auroc": 0.008526473445312896,
+      "mean_average_precision": 0.24616544340645044,
+      "std_average_precision": 0.007892547006070385,
+      "median_seconds": 0.18940281400864478,
+      "median_peak_rss_mib": 251.41015625
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "exact",
+      "runs": 3,
+      "mean_auroc": 0.5856900256463575,
+      "std_auroc": 0.004533090469694452,
+      "mean_average_precision": 0.24848198582285047,
+      "std_average_precision": 0.009417050531202039,
+      "median_seconds": 0.19140400300966576,
+      "median_peak_rss_mib": 250.1171875
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "original",
+      "runs": 3,
+      "mean_auroc": 0.7349324347947697,
+      "std_auroc": 0.005320538163755329,
+      "mean_average_precision": 0.2512906360526392,
+      "std_average_precision": 0.006847855386731041,
+      "median_seconds": 1.4571232019952731,
+      "median_peak_rss_mib": 426.40625
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "previous",
+      "runs": 3,
+      "mean_auroc": 0.7349324347947697,
+      "std_auroc": 0.005320538163755329,
+      "mean_average_precision": 0.2512906360526392,
+      "std_average_precision": 0.006847855386731041,
+      "median_seconds": 1.406301983006415,
+      "median_peak_rss_mib": 430.46875
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "current_serial",
+      "runs": 3,
+      "mean_auroc": 0.7349324347947697,
+      "std_auroc": 0.005320538163755329,
+      "mean_average_precision": 0.2512906360526392,
+      "std_average_precision": 0.006847855386731041,
+      "median_seconds": 1.323834637994878,
+      "median_peak_rss_mib": 421.9765625
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "optimized",
+      "runs": 3,
+      "mean_auroc": 0.7349324347947697,
+      "std_auroc": 0.005320538163755329,
+      "mean_average_precision": 0.2512906360526392,
+      "std_average_precision": 0.006847855386731041,
+      "median_seconds": 0.483922455998254,
+      "median_peak_rss_mib": 290.27734375
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "exact",
+      "runs": 3,
+      "mean_auroc": 0.7319684812250892,
+      "std_auroc": 0.004237621479704453,
+      "mean_average_precision": 0.24447403129678355,
+      "std_average_precision": 0.007815487392782096,
+      "median_seconds": 0.8460855359880952,
+      "median_peak_rss_mib": 285.6171875
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "original",
+      "runs": 3,
+      "mean_auroc": 0.7773953080171486,
+      "std_auroc": 0.0008442978776467114,
+      "mean_average_precision": 0.5171784575014825,
+      "std_average_precision": 0.002082163303220812,
+      "median_seconds": 8.91157202400791,
+      "median_peak_rss_mib": 862.88671875
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "previous",
+      "runs": 3,
+      "mean_auroc": 0.7773953080171486,
+      "std_auroc": 0.0008442978776467114,
+      "mean_average_precision": 0.5171784575014825,
+      "std_average_precision": 0.002082163303220812,
+      "median_seconds": 8.266729506998672,
+      "median_peak_rss_mib": 650.4921875
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "current_serial",
+      "runs": 3,
+      "mean_auroc": 0.7773953080171486,
+      "std_auroc": 0.0008442978776467114,
+      "mean_average_precision": 0.5171784575014825,
+      "std_average_precision": 0.002082163303220812,
+      "median_seconds": 8.022698290995322,
+      "median_peak_rss_mib": 644.33984375
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "optimized",
+      "runs": 3,
+      "mean_auroc": 0.7773953080171486,
+      "std_auroc": 0.0008442978776467114,
+      "mean_average_precision": 0.5171784575014825,
+      "std_average_precision": 0.002082163303220812,
+      "median_seconds": 1.5041933239990612,
+      "median_peak_rss_mib": 493.0703125
+    }
+  ],
+  "comparisons": [
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 0,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 0,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.12209302325581392,
+      "spearman": 0.9394555610767762,
+      "delta_auroc": 0.006056352672073273,
+      "delta_average_precision": 0.006324649451614595,
+      "fixed_threshold_agreement": 0.94,
+      "automatic_call_agreement": 0.996,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.020911312123102467,
+          0.03591248180494918
+        ],
+        "delta_average_precision": [
+          -0.014369659584833133,
+          0.035057042643451296
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 0,
+      "reference": "original",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 0,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 0,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.12209302325581392,
+      "spearman": 0.9394555610767762,
+      "delta_auroc": 0.006056352672073273,
+      "delta_average_precision": 0.006324649451614595,
+      "fixed_threshold_agreement": 0.94,
+      "automatic_call_agreement": 0.996,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.020911312123102467,
+          0.03591248180494918
+        ],
+        "delta_average_precision": [
+          -0.014369659584833133,
+          0.035057042643451296
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 0,
+      "reference": "previous",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 0,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.12209302325581392,
+      "spearman": 0.9394555610767762,
+      "delta_auroc": 0.006056352672073273,
+      "delta_average_precision": 0.006324649451614595,
+      "fixed_threshold_agreement": 0.94,
+      "automatic_call_agreement": 0.996,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.020911312123102467,
+          0.03591248180494918
+        ],
+        "delta_average_precision": [
+          -0.014369659584833133,
+          0.035057042643451296
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 0,
+      "reference": "current_serial",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 1,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 1,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.16267300144598204,
+      "spearman": 0.9372536312888551,
+      "delta_auroc": 0.008577666874610035,
+      "delta_average_precision": 0.005202613926065441,
+      "fixed_threshold_agreement": 0.942,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.012118553753379129,
+          0.0290984352256188
+        ],
+        "delta_average_precision": [
+          -0.006856547820422418,
+          0.01846071567732462
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 1,
+      "reference": "original",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 1,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 1,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.16267300144598204,
+      "spearman": 0.9372536312888551,
+      "delta_auroc": 0.008577666874610035,
+      "delta_average_precision": 0.005202613926065441,
+      "fixed_threshold_agreement": 0.942,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.012118553753379129,
+          0.0290984352256188
+        ],
+        "delta_average_precision": [
+          -0.006856547820422418,
+          0.01846071567732462
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 1,
+      "reference": "previous",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 1,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.16267300144598204,
+      "spearman": 0.9372536312888551,
+      "delta_auroc": 0.008577666874610035,
+      "delta_average_precision": 0.005202613926065441,
+      "fixed_threshold_agreement": 0.942,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.012118553753379129,
+          0.0290984352256188
+        ],
+        "delta_average_precision": [
+          -0.006856547820422418,
+          0.01846071567732462
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 1,
+      "reference": "current_serial",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 2,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 2,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.18811074918566767,
+      "spearman": 0.9420310013268943,
+      "delta_auroc": 0.013880224578914468,
+      "delta_average_precision": -0.004577636128479973,
+      "fixed_threshold_agreement": 0.948,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.02113355167394477,
+          0.04993501767519228
+        ],
+        "delta_average_precision": [
+          -0.021774159454909302,
+          0.007007564996729036
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 2,
+      "reference": "original",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 2,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 2,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.18811074918566767,
+      "spearman": 0.9420310013268943,
+      "delta_auroc": 0.013880224578914468,
+      "delta_average_precision": -0.004577636128479973,
+      "fixed_threshold_agreement": 0.948,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.02113355167394477,
+          0.04993501767519228
+        ],
+        "delta_average_precision": [
+          -0.021774159454909302,
+          0.007007564996729036
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 2,
+      "reference": "previous",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 2,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.18811074918566767,
+      "spearman": 0.9420310013268943,
+      "delta_auroc": 0.013880224578914468,
+      "delta_average_precision": -0.004577636128479973,
+      "fixed_threshold_agreement": 0.948,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.02113355167394477,
+          0.04993501767519228
+        ],
+        "delta_average_precision": [
+          -0.021774159454909302,
+          0.007007564996729036
+        ]
+      },
+      "dataset": "J293t-dm",
+      "seed": 2,
+      "reference": "current_serial",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 0,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 0,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.2245584524810763,
+      "spearman": 0.9744993378220503,
+      "delta_auroc": -0.00498348017621153,
+      "delta_average_precision": -0.0021006324201409687,
+      "fixed_threshold_agreement": 0.9493632504548211,
+      "automatic_call_agreement": 0.998483929654336,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.01800113409901403,
+          0.0054207310677574965
+        ],
+        "delta_average_precision": [
+          -0.023574311498480032,
+          0.01910252546965443
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 0,
+      "reference": "original",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 0,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 0,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.2245584524810763,
+      "spearman": 0.9744993378220503,
+      "delta_auroc": -0.00498348017621153,
+      "delta_average_precision": -0.0021006324201409687,
+      "fixed_threshold_agreement": 0.9493632504548211,
+      "automatic_call_agreement": 0.998483929654336,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.01800113409901403,
+          0.0054207310677574965
+        ],
+        "delta_average_precision": [
+          -0.023574311498480032,
+          0.01910252546965443
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 0,
+      "reference": "previous",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 0,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.2245584524810763,
+      "spearman": 0.9744993378220503,
+      "delta_auroc": -0.00498348017621153,
+      "delta_average_precision": -0.0021006324201409687,
+      "fixed_threshold_agreement": 0.9493632504548211,
+      "automatic_call_agreement": 0.998483929654336,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.01800113409901403,
+          0.0054207310677574965
+        ],
+        "delta_average_precision": [
+          -0.023574311498480032,
+          0.01910252546965443
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 0,
+      "reference": "current_serial",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 1,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 1,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.2245584524810763,
+      "spearman": 0.9741782048913702,
+      "delta_auroc": -0.003546517726033205,
+      "delta_average_precision": -0.011693261214756057,
+      "fixed_threshold_agreement": 0.9475439660400242,
+      "automatic_call_agreement": 0.998483929654336,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.015468192783721472,
+          0.006259931560729954
+        ],
+        "delta_average_precision": [
+          -0.03128370702782114,
+          0.005129110583214038
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 1,
+      "reference": "original",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": false
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 1,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 1,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.2245584524810763,
+      "spearman": 0.9741782048913702,
+      "delta_auroc": -0.003546517726033205,
+      "delta_average_precision": -0.011693261214756057,
+      "fixed_threshold_agreement": 0.9475439660400242,
+      "automatic_call_agreement": 0.998483929654336,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.015468192783721472,
+          0.006259931560729954
+        ],
+        "delta_average_precision": [
+          -0.03128370702782114,
+          0.005129110583214038
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 1,
+      "reference": "previous",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": false
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 1,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.2245584524810763,
+      "spearman": 0.9741782048913702,
+      "delta_auroc": -0.003546517726033205,
+      "delta_average_precision": -0.011693261214756057,
+      "fixed_threshold_agreement": 0.9475439660400242,
+      "automatic_call_agreement": 0.998483929654336,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.015468192783721472,
+          0.006259931560729954
+        ],
+        "delta_average_precision": [
+          -0.03128370702782114,
+          0.005129110583214038
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 1,
+      "reference": "current_serial",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": false
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 2,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 2,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.1797307404637255,
+      "spearman": 0.9754987539467989,
+      "delta_auroc": -0.0003618628067967311,
+      "delta_average_precision": -0.006655920632669898,
+      "fixed_threshold_agreement": 0.9442086112795633,
+      "automatic_call_agreement": 0.9993935718617344,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.01373039909796514,
+          0.012535202957835013
+        ],
+        "delta_average_precision": [
+          -0.027852949712930775,
+          0.01248746595906289
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 2,
+      "reference": "original",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 2,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 2,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.1797307404637255,
+      "spearman": 0.9754987539467989,
+      "delta_auroc": -0.0003618628067967311,
+      "delta_average_precision": -0.006655920632669898,
+      "fixed_threshold_agreement": 0.9442086112795633,
+      "automatic_call_agreement": 0.9993935718617344,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.01373039909796514,
+          0.012535202957835013
+        ],
+        "delta_average_precision": [
+          -0.027852949712930775,
+          0.01248746595906289
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 2,
+      "reference": "previous",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 2,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.1797307404637255,
+      "spearman": 0.9754987539467989,
+      "delta_auroc": -0.0003618628067967311,
+      "delta_average_precision": -0.006655920632669898,
+      "fixed_threshold_agreement": 0.9442086112795633,
+      "automatic_call_agreement": 0.9993935718617344,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          -0.01373039909796514,
+          0.012535202957835013
+        ],
+        "delta_average_precision": [
+          -0.027852949712930775,
+          0.01248746595906289
+        ]
+      },
+      "dataset": "pbmc-1A-dm",
+      "seed": 2,
+      "reference": "current_serial",
+      "current": "exact",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 0,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 0,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 0,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 0,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 0,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 1,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 1,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 1,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 1,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 1,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 2,
+      "reference": "original",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 2,
+      "reference": "original",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 2,
+      "reference": "previous",
+      "current": "current_serial",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 2,
+      "reference": "previous",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    },
+    {
+      "max_abs_score_difference": 0.0,
+      "spearman": 1.0,
+      "delta_auroc": 0.0,
+      "delta_average_precision": 0.0,
+      "fixed_threshold_agreement": 1.0,
+      "automatic_call_agreement": 1.0,
+      "paired_cell_bootstrap_95_percent": {
+        "delta_auroc": [
+          0.0,
+          0.0
+        ],
+        "delta_average_precision": [
+          0.0,
+          0.0
+        ]
+      },
+      "dataset": "pbmc-ch",
+      "seed": 2,
+      "reference": "current_serial",
+      "current": "optimized",
+      "identical_genes": true,
+      "identical_parents": true,
+      "regression_gate": true
+    }
+  ],
+  "runs": [
+    {
+      "dataset": "J293t-dm",
+      "config": "original",
+      "seed": 0,
+      "seconds": 0.22182503899966832,
+      "peak_rss_mib": 267.8359375,
+      "metrics": {
+        "auroc": 0.5835152838427947,
+        "average_precision": 0.25302547630812977,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 0.8571428571428571,
+          "recall": 0.14285714285714285,
+          "f1": 0.24489795918367346,
+          "tn": 457,
+          "fp": 1,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 7
+        },
+        "fixed_threshold": {
+          "precision": 0.16666666666666666,
+          "recall": 0.30952380952380953,
+          "f1": 0.21666666666666667,
+          "tn": 393,
+          "fp": 65,
+          "fn": 29,
+          "tp": 13,
+          "predicted_doublets": 78
+        }
+      },
+      "threshold": 0.33632919814560436,
+      "selected_genes": 1459,
+      "simulation_sha256": "f8e64b9eed76cb5885a1ac3049189816a7fe659d29918717a5069d4c3f365a24",
+      "backend": "legacy",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "previous",
+      "seed": 0,
+      "seconds": 0.1758746429986786,
+      "peak_rss_mib": 270.78515625,
+      "metrics": {
+        "auroc": 0.5835152838427947,
+        "average_precision": 0.25302547630812977,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 0.8571428571428571,
+          "recall": 0.14285714285714285,
+          "f1": 0.24489795918367346,
+          "tn": 457,
+          "fp": 1,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 7
+        },
+        "fixed_threshold": {
+          "precision": 0.16666666666666666,
+          "recall": 0.30952380952380953,
+          "f1": 0.21666666666666667,
+          "tn": 393,
+          "fp": 65,
+          "fn": 29,
+          "tp": 13,
+          "predicted_doublets": 78
+        }
+      },
+      "threshold": 0.33632919814560436,
+      "selected_genes": 1459,
+      "simulation_sha256": "f8e64b9eed76cb5885a1ac3049189816a7fe659d29918717a5069d4c3f365a24",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "current_serial",
+      "seed": 0,
+      "seconds": 0.15417490901018027,
+      "peak_rss_mib": 262.72265625,
+      "metrics": {
+        "auroc": 0.5835152838427947,
+        "average_precision": 0.25302547630812977,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 0.8571428571428571,
+          "recall": 0.14285714285714285,
+          "f1": 0.24489795918367346,
+          "tn": 457,
+          "fp": 1,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 7
+        },
+        "fixed_threshold": {
+          "precision": 0.16666666666666666,
+          "recall": 0.30952380952380953,
+          "f1": 0.21666666666666667,
+          "tn": 393,
+          "fp": 65,
+          "fn": 29,
+          "tp": 13,
+          "predicted_doublets": 78
+        }
+      },
+      "threshold": 0.33632919814560436,
+      "selected_genes": 1459,
+      "simulation_sha256": "f8e64b9eed76cb5885a1ac3049189816a7fe659d29918717a5069d4c3f365a24",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "optimized",
+      "seed": 0,
+      "seconds": 0.18940281400864478,
+      "peak_rss_mib": 251.41015625,
+      "metrics": {
+        "auroc": 0.5835152838427947,
+        "average_precision": 0.25302547630812977,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 0.8571428571428571,
+          "recall": 0.14285714285714285,
+          "f1": 0.24489795918367346,
+          "tn": 457,
+          "fp": 1,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 7
+        },
+        "fixed_threshold": {
+          "precision": 0.16666666666666666,
+          "recall": 0.30952380952380953,
+          "f1": 0.21666666666666667,
+          "tn": 393,
+          "fp": 65,
+          "fn": 29,
+          "tp": 13,
+          "predicted_doublets": 78
+        }
+      },
+      "threshold": 0.33632919814560436,
+      "selected_genes": 1459,
+      "simulation_sha256": "f8e64b9eed76cb5885a1ac3049189816a7fe659d29918717a5069d4c3f365a24",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 33,
+        "query_ids_sha256": "0911cba6260c0fb3821650f1d9b2183a249c0bf943cf91d89583eb585b51db56",
+        "default_annoy_recall": 0.8832267992424241,
+        "high_recall_annoy_recall": 0.9799952651515151,
+        "default_simulated_fraction_mae": 0.019472064393939396,
+        "high_recall_simulated_fraction_mae": 0.004083806818181818,
+        "audit_seconds": 0.0667065079906024
+      }
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "exact",
+      "seed": 0,
+      "seconds": 0.19084439700236544,
+      "peak_rss_mib": 250.1171875,
+      "metrics": {
+        "auroc": 0.589571636514868,
+        "average_precision": 0.25935012575974437,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.11904761904761904,
+          "f1": 0.2127659574468085,
+          "tn": 458,
+          "fp": 0,
+          "fn": 37,
+          "tp": 5,
+          "predicted_doublets": 5
+        },
+        "fixed_threshold": {
+          "precision": 0.16,
+          "recall": 0.38095238095238093,
+          "f1": 0.22535211267605634,
+          "tn": 374,
+          "fp": 84,
+          "fn": 26,
+          "tp": 16,
+          "predicted_doublets": 100
+        }
+      },
+      "threshold": 0.37449819711538457,
+      "selected_genes": 1459,
+      "simulation_sha256": "f8e64b9eed76cb5885a1ac3049189816a7fe659d29918717a5069d4c3f365a24",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "exact",
+      "seed": 1,
+      "seconds": 0.19140400300966576,
+      "peak_rss_mib": 253.62890625,
+      "metrics": {
+        "auroc": 0.5867903930131003,
+        "average_precision": 0.2427421521526965,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.14285714285714285,
+          "f1": 0.25,
+          "tn": 458,
+          "fp": 0,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 6
+        },
+        "fixed_threshold": {
+          "precision": 0.14634146341463414,
+          "recall": 0.2857142857142857,
+          "f1": 0.1935483870967742,
+          "tn": 388,
+          "fp": 70,
+          "fn": 30,
+          "tp": 12,
+          "predicted_doublets": 82
+        }
+      },
+      "threshold": 0.38290929301062626,
+      "selected_genes": 1459,
+      "simulation_sha256": "f2006f694a8d70502e23cf04d924c93620c82db02e5becbbb586675ab09adfd8",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "optimized",
+      "seed": 1,
+      "seconds": 0.19113669800572097,
+      "peak_rss_mib": 254.80078125,
+      "metrics": {
+        "auroc": 0.5782127261384903,
+        "average_precision": 0.23753953822663107,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.14285714285714285,
+          "f1": 0.25,
+          "tn": 458,
+          "fp": 0,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 6
+        },
+        "fixed_threshold": {
+          "precision": 0.14925373134328357,
+          "recall": 0.23809523809523808,
+          "f1": 0.1834862385321101,
+          "tn": 401,
+          "fp": 57,
+          "fn": 32,
+          "tp": 10,
+          "predicted_doublets": 67
+        }
+      },
+      "threshold": 0.34357293097527475,
+      "selected_genes": 1459,
+      "simulation_sha256": "f2006f694a8d70502e23cf04d924c93620c82db02e5becbbb586675ab09adfd8",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 33,
+        "query_ids_sha256": "0911cba6260c0fb3821650f1d9b2183a249c0bf943cf91d89583eb585b51db56",
+        "default_annoy_recall": 0.8897372159090908,
+        "high_recall_annoy_recall": 0.9853219696969697,
+        "default_simulated_fraction_mae": 0.018465909090909095,
+        "high_recall_simulated_fraction_mae": 0.0029000946969696966,
+        "audit_seconds": 0.06595672201365232
+      }
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "current_serial",
+      "seed": 1,
+      "seconds": 0.16595559001143556,
+      "peak_rss_mib": 263.09375,
+      "metrics": {
+        "auroc": 0.5782127261384903,
+        "average_precision": 0.23753953822663107,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.14285714285714285,
+          "f1": 0.25,
+          "tn": 458,
+          "fp": 0,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 6
+        },
+        "fixed_threshold": {
+          "precision": 0.14925373134328357,
+          "recall": 0.23809523809523808,
+          "f1": 0.1834862385321101,
+          "tn": 401,
+          "fp": 57,
+          "fn": 32,
+          "tp": 10,
+          "predicted_doublets": 67
+        }
+      },
+      "threshold": 0.34357293097527475,
+      "selected_genes": 1459,
+      "simulation_sha256": "f2006f694a8d70502e23cf04d924c93620c82db02e5becbbb586675ab09adfd8",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "previous",
+      "seed": 1,
+      "seconds": 0.16272095999738667,
+      "peak_rss_mib": 267.53515625,
+      "metrics": {
+        "auroc": 0.5782127261384903,
+        "average_precision": 0.23753953822663107,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.14285714285714285,
+          "f1": 0.25,
+          "tn": 458,
+          "fp": 0,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 6
+        },
+        "fixed_threshold": {
+          "precision": 0.14925373134328357,
+          "recall": 0.23809523809523808,
+          "f1": 0.1834862385321101,
+          "tn": 401,
+          "fp": 57,
+          "fn": 32,
+          "tp": 10,
+          "predicted_doublets": 67
+        }
+      },
+      "threshold": 0.34357293097527475,
+      "selected_genes": 1459,
+      "simulation_sha256": "f2006f694a8d70502e23cf04d924c93620c82db02e5becbbb586675ab09adfd8",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "original",
+      "seed": 1,
+      "seconds": 0.20652013400103897,
+      "peak_rss_mib": 268.3046875,
+      "metrics": {
+        "auroc": 0.5782127261384903,
+        "average_precision": 0.23753953822663107,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.14285714285714285,
+          "f1": 0.25,
+          "tn": 458,
+          "fp": 0,
+          "fn": 36,
+          "tp": 6,
+          "predicted_doublets": 6
+        },
+        "fixed_threshold": {
+          "precision": 0.14925373134328357,
+          "recall": 0.23809523809523808,
+          "f1": 0.1834862385321101,
+          "tn": 401,
+          "fp": 57,
+          "fn": 32,
+          "tp": 10,
+          "predicted_doublets": 67
+        }
+      },
+      "threshold": 0.34357293097527475,
+      "selected_genes": 1459,
+      "simulation_sha256": "f2006f694a8d70502e23cf04d924c93620c82db02e5becbbb586675ab09adfd8",
+      "backend": "legacy",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "original",
+      "seed": 2,
+      "seconds": 0.24008226199657656,
+      "peak_rss_mib": 266.95703125,
+      "metrics": {
+        "auroc": 0.5668278228321897,
+        "average_precision": 0.2479313156845905,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.11904761904761904,
+          "f1": 0.2127659574468085,
+          "tn": 458,
+          "fp": 0,
+          "fn": 37,
+          "tp": 5,
+          "predicted_doublets": 5
+        },
+        "fixed_threshold": {
+          "precision": 0.14942528735632185,
+          "recall": 0.30952380952380953,
+          "f1": 0.20155038759689922,
+          "tn": 384,
+          "fp": 74,
+          "fn": 29,
+          "tp": 13,
+          "predicted_doublets": 87
+        }
+      },
+      "threshold": 0.39355468750000006,
+      "selected_genes": 1459,
+      "simulation_sha256": "f98f0b9baa959313ab9dde4ea25b3b01f1b34d3efb637c231601888e878f74cf",
+      "backend": "legacy",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "previous",
+      "seed": 2,
+      "seconds": 0.15672759100561962,
+      "peak_rss_mib": 270.95703125,
+      "metrics": {
+        "auroc": 0.5668278228321897,
+        "average_precision": 0.2479313156845905,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.11904761904761904,
+          "f1": 0.2127659574468085,
+          "tn": 458,
+          "fp": 0,
+          "fn": 37,
+          "tp": 5,
+          "predicted_doublets": 5
+        },
+        "fixed_threshold": {
+          "precision": 0.14942528735632185,
+          "recall": 0.30952380952380953,
+          "f1": 0.20155038759689922,
+          "tn": 384,
+          "fp": 74,
+          "fn": 29,
+          "tp": 13,
+          "predicted_doublets": 87
+        }
+      },
+      "threshold": 0.39355468750000006,
+      "selected_genes": 1459,
+      "simulation_sha256": "f98f0b9baa959313ab9dde4ea25b3b01f1b34d3efb637c231601888e878f74cf",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "current_serial",
+      "seed": 2,
+      "seconds": 0.17332483700010926,
+      "peak_rss_mib": 262.8359375,
+      "metrics": {
+        "auroc": 0.5668278228321897,
+        "average_precision": 0.2479313156845905,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.11904761904761904,
+          "f1": 0.2127659574468085,
+          "tn": 458,
+          "fp": 0,
+          "fn": 37,
+          "tp": 5,
+          "predicted_doublets": 5
+        },
+        "fixed_threshold": {
+          "precision": 0.14942528735632185,
+          "recall": 0.30952380952380953,
+          "f1": 0.20155038759689922,
+          "tn": 384,
+          "fp": 74,
+          "fn": 29,
+          "tp": 13,
+          "predicted_doublets": 87
+        }
+      },
+      "threshold": 0.39355468750000006,
+      "selected_genes": 1459,
+      "simulation_sha256": "f98f0b9baa959313ab9dde4ea25b3b01f1b34d3efb637c231601888e878f74cf",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "optimized",
+      "seed": 2,
+      "seconds": 0.18776826698740479,
+      "peak_rss_mib": 250.73828125,
+      "metrics": {
+        "auroc": 0.5668278228321897,
+        "average_precision": 0.2479313156845905,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.11904761904761904,
+          "f1": 0.2127659574468085,
+          "tn": 458,
+          "fp": 0,
+          "fn": 37,
+          "tp": 5,
+          "predicted_doublets": 5
+        },
+        "fixed_threshold": {
+          "precision": 0.14942528735632185,
+          "recall": 0.30952380952380953,
+          "f1": 0.20155038759689922,
+          "tn": 384,
+          "fp": 74,
+          "fn": 29,
+          "tp": 13,
+          "predicted_doublets": 87
+        }
+      },
+      "threshold": 0.39355468750000006,
+      "selected_genes": 1459,
+      "simulation_sha256": "f98f0b9baa959313ab9dde4ea25b3b01f1b34d3efb637c231601888e878f74cf",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 33,
+        "query_ids_sha256": "0911cba6260c0fb3821650f1d9b2183a249c0bf943cf91d89583eb585b51db56",
+        "default_annoy_recall": 0.8887310606060606,
+        "high_recall_annoy_recall": 0.9842566287878788,
+        "default_simulated_fraction_mae": 0.020123106060606064,
+        "high_recall_simulated_fraction_mae": 0.003077651515151515,
+        "audit_seconds": 0.06556071399245411
+      }
+    },
+    {
+      "dataset": "J293t-dm",
+      "config": "exact",
+      "seed": 2,
+      "seconds": 0.19348318100674078,
+      "peak_rss_mib": 249.94921875,
+      "metrics": {
+        "auroc": 0.5807080474111042,
+        "average_precision": 0.24335367955611054,
+        "prevalence": 0.084,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.11904761904761904,
+          "f1": 0.2127659574468085,
+          "tn": 458,
+          "fp": 0,
+          "fn": 37,
+          "tp": 5,
+          "predicted_doublets": 5
+        },
+        "fixed_threshold": {
+          "precision": 0.14432989690721648,
+          "recall": 0.3333333333333333,
+          "f1": 0.2014388489208633,
+          "tn": 375,
+          "fp": 83,
+          "fn": 28,
+          "tp": 14,
+          "predicted_doublets": 97
+        }
+      },
+      "threshold": 0.40333089280877576,
+      "selected_genes": 1459,
+      "simulation_sha256": "f98f0b9baa959313ab9dde4ea25b3b01f1b34d3efb637c231601888e878f74cf",
+      "backend": "c",
+      "warnings": [
+        "invalid value encountered in log"
+      ],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "original",
+      "seed": 0,
+      "seconds": 1.4759958340000594,
+      "peak_rss_mib": 418.84375,
+      "metrics": {
+        "auroc": 0.7346103419341304,
+        "average_precision": 0.25449863783465315,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.7,
+          "recall": 0.058333333333333334,
+          "f1": 0.1076923076923077,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 113,
+          "tp": 7,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.10518053375196232,
+          "recall": 0.5583333333333333,
+          "f1": 0.17701453104359313,
+          "tn": 2608,
+          "fp": 570,
+          "fn": 53,
+          "tp": 67,
+          "predicted_doublets": 637
+        }
+      },
+      "threshold": 0.6509174081763561,
+      "selected_genes": 1293,
+      "simulation_sha256": "9811620cd22d8f48a146d4406f39d47347ee3db7cd156dcbe2539e6fbc283bbc",
+      "backend": "legacy",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "previous",
+      "seed": 0,
+      "seconds": 1.406301983006415,
+      "peak_rss_mib": 430.140625,
+      "metrics": {
+        "auroc": 0.7346103419341304,
+        "average_precision": 0.25449863783465315,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.7,
+          "recall": 0.058333333333333334,
+          "f1": 0.1076923076923077,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 113,
+          "tp": 7,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.10518053375196232,
+          "recall": 0.5583333333333333,
+          "f1": 0.17701453104359313,
+          "tn": 2608,
+          "fp": 570,
+          "fn": 53,
+          "tp": 67,
+          "predicted_doublets": 637
+        }
+      },
+      "threshold": 0.6509174081763561,
+      "selected_genes": 1293,
+      "simulation_sha256": "9811620cd22d8f48a146d4406f39d47347ee3db7cd156dcbe2539e6fbc283bbc",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "current_serial",
+      "seed": 0,
+      "seconds": 1.323834637994878,
+      "peak_rss_mib": 421.9765625,
+      "metrics": {
+        "auroc": 0.7346103419341304,
+        "average_precision": 0.25449863783465315,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.7,
+          "recall": 0.058333333333333334,
+          "f1": 0.1076923076923077,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 113,
+          "tp": 7,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.10518053375196232,
+          "recall": 0.5583333333333333,
+          "f1": 0.17701453104359313,
+          "tn": 2608,
+          "fp": 570,
+          "fn": 53,
+          "tp": 67,
+          "predicted_doublets": 637
+        }
+      },
+      "threshold": 0.6509174081763561,
+      "selected_genes": 1293,
+      "simulation_sha256": "9811620cd22d8f48a146d4406f39d47347ee3db7cd156dcbe2539e6fbc283bbc",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "optimized",
+      "seed": 0,
+      "seconds": 0.4861838729993906,
+      "peak_rss_mib": 290.21484375,
+      "metrics": {
+        "auroc": 0.7346103419341304,
+        "average_precision": 0.25449863783465315,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.7,
+          "recall": 0.058333333333333334,
+          "f1": 0.1076923076923077,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 113,
+          "tp": 7,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.10518053375196232,
+          "recall": 0.5583333333333333,
+          "f1": 0.17701453104359313,
+          "tn": 2608,
+          "fp": 570,
+          "fn": 53,
+          "tp": 67,
+          "predicted_doublets": 637
+        }
+      },
+      "threshold": 0.6509174081763561,
+      "selected_genes": 1293,
+      "simulation_sha256": "9811620cd22d8f48a146d4406f39d47347ee3db7cd156dcbe2539e6fbc283bbc",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 87,
+        "query_ids_sha256": "59b63446c56b3b98f417fe688a7ae318f812237b56fc45a2a045001ea3f3f17b",
+        "default_annoy_recall": 0.8260820761494252,
+        "high_recall_annoy_recall": 0.9761135057471264,
+        "default_simulated_fraction_mae": 0.0209680316091954,
+        "high_recall_simulated_fraction_mae": 0.004355244252873564,
+        "audit_seconds": 0.24058318800234701
+      }
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "exact",
+      "seed": 0,
+      "seconds": 0.8179363290109904,
+      "peak_rss_mib": 284.99609375,
+      "metrics": {
+        "auroc": 0.7296268617579189,
+        "average_precision": 0.2523980054145122,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.7272727272727273,
+          "recall": 0.06666666666666667,
+          "f1": 0.12213740458015267,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 112,
+          "tp": 8,
+          "predicted_doublets": 11
+        },
+        "fixed_threshold": {
+          "precision": 0.0997191011235955,
+          "recall": 0.5916666666666667,
+          "f1": 0.17067307692307693,
+          "tn": 2537,
+          "fp": 641,
+          "fn": 49,
+          "tp": 71,
+          "predicted_doublets": 712
+        }
+      },
+      "threshold": 0.653217435632861,
+      "selected_genes": 1293,
+      "simulation_sha256": "9811620cd22d8f48a146d4406f39d47347ee3db7cd156dcbe2539e6fbc283bbc",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "exact",
+      "seed": 1,
+      "seconds": 0.8460855359880952,
+      "peak_rss_mib": 285.7265625,
+      "metrics": {
+        "auroc": 0.7368601846024754,
+        "average_precision": 0.24425234086023556,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.5833333333333334,
+          "recall": 0.058333333333333334,
+          "f1": 0.10606060606060606,
+          "tn": 3173,
+          "fp": 5,
+          "fn": 113,
+          "tp": 7,
+          "predicted_doublets": 12
+        },
+        "fixed_threshold": {
+          "precision": 0.09490084985835694,
+          "recall": 0.5583333333333333,
+          "f1": 0.162227602905569,
+          "tn": 2539,
+          "fp": 639,
+          "fn": 53,
+          "tp": 67,
+          "predicted_doublets": 706
+        }
+      },
+      "threshold": 0.6633942906058189,
+      "selected_genes": 1293,
+      "simulation_sha256": "ed3b64eb01b91784bd75fcc2a6ed9b8026d450757fdeea40cce9639119f37531",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "optimized",
+      "seed": 1,
+      "seconds": 0.483922455998254,
+      "peak_rss_mib": 290.27734375,
+      "metrics": {
+        "auroc": 0.7404067023285086,
+        "average_precision": 0.2559456020749916,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6666666666666666,
+          "recall": 0.05,
+          "f1": 0.09302325581395349,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 9
+        },
+        "fixed_threshold": {
+          "precision": 0.10914927768860354,
+          "recall": 0.5666666666666667,
+          "f1": 0.18304172274562583,
+          "tn": 2623,
+          "fp": 555,
+          "fn": 52,
+          "tp": 68,
+          "predicted_doublets": 623
+        }
+      },
+      "threshold": 0.6631851910339975,
+      "selected_genes": 1293,
+      "simulation_sha256": "ed3b64eb01b91784bd75fcc2a6ed9b8026d450757fdeea40cce9639119f37531",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 87,
+        "query_ids_sha256": "59b63446c56b3b98f417fe688a7ae318f812237b56fc45a2a045001ea3f3f17b",
+        "default_annoy_recall": 0.8376661278735632,
+        "high_recall_annoy_recall": 0.9797952586206897,
+        "default_simulated_fraction_mae": 0.02103538074712644,
+        "high_recall_simulated_fraction_mae": 0.004512392241379311,
+        "audit_seconds": 0.23651687501114793
+      }
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "current_serial",
+      "seed": 1,
+      "seconds": 1.2983746840036474,
+      "peak_rss_mib": 421.37890625,
+      "metrics": {
+        "auroc": 0.7404067023285086,
+        "average_precision": 0.2559456020749916,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6666666666666666,
+          "recall": 0.05,
+          "f1": 0.09302325581395349,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 9
+        },
+        "fixed_threshold": {
+          "precision": 0.10914927768860354,
+          "recall": 0.5666666666666667,
+          "f1": 0.18304172274562583,
+          "tn": 2623,
+          "fp": 555,
+          "fn": 52,
+          "tp": 68,
+          "predicted_doublets": 623
+        }
+      },
+      "threshold": 0.6631851910339975,
+      "selected_genes": 1293,
+      "simulation_sha256": "ed3b64eb01b91784bd75fcc2a6ed9b8026d450757fdeea40cce9639119f37531",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "previous",
+      "seed": 1,
+      "seconds": 1.3423107790003996,
+      "peak_rss_mib": 431.20703125,
+      "metrics": {
+        "auroc": 0.7404067023285086,
+        "average_precision": 0.2559456020749916,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6666666666666666,
+          "recall": 0.05,
+          "f1": 0.09302325581395349,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 9
+        },
+        "fixed_threshold": {
+          "precision": 0.10914927768860354,
+          "recall": 0.5666666666666667,
+          "f1": 0.18304172274562583,
+          "tn": 2623,
+          "fp": 555,
+          "fn": 52,
+          "tp": 68,
+          "predicted_doublets": 623
+        }
+      },
+      "threshold": 0.6631851910339975,
+      "selected_genes": 1293,
+      "simulation_sha256": "ed3b64eb01b91784bd75fcc2a6ed9b8026d450757fdeea40cce9639119f37531",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "original",
+      "seed": 1,
+      "seconds": 1.4571232019952731,
+      "peak_rss_mib": 426.40625,
+      "metrics": {
+        "auroc": 0.7404067023285086,
+        "average_precision": 0.2559456020749916,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6666666666666666,
+          "recall": 0.05,
+          "f1": 0.09302325581395349,
+          "tn": 3175,
+          "fp": 3,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 9
+        },
+        "fixed_threshold": {
+          "precision": 0.10914927768860354,
+          "recall": 0.5666666666666667,
+          "f1": 0.18304172274562583,
+          "tn": 2623,
+          "fp": 555,
+          "fn": 52,
+          "tp": 68,
+          "predicted_doublets": 623
+        }
+      },
+      "threshold": 0.6631851910339975,
+      "selected_genes": 1293,
+      "simulation_sha256": "ed3b64eb01b91784bd75fcc2a6ed9b8026d450757fdeea40cce9639119f37531",
+      "backend": "legacy",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "original",
+      "seed": 2,
+      "seconds": 1.3213633929990465,
+      "peak_rss_mib": 426.58984375,
+      "metrics": {
+        "auroc": 0.7297802601216699,
+        "average_precision": 0.2434276682482728,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6,
+          "recall": 0.05,
+          "f1": 0.09230769230769231,
+          "tn": 3174,
+          "fp": 4,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.1037593984962406,
+          "recall": 0.575,
+          "f1": 0.17579617834394903,
+          "tn": 2582,
+          "fp": 596,
+          "fn": 51,
+          "tp": 69,
+          "predicted_doublets": 665
+        }
+      },
+      "threshold": 0.6595947777450204,
+      "selected_genes": 1293,
+      "simulation_sha256": "17be034deb44cf0cd8251f16aedb696759b1e720538c27884ce0b777fd9a7a2c",
+      "backend": "legacy",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "previous",
+      "seed": 2,
+      "seconds": 1.8900852959923213,
+      "peak_rss_mib": 430.46875,
+      "metrics": {
+        "auroc": 0.7297802601216699,
+        "average_precision": 0.2434276682482728,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6,
+          "recall": 0.05,
+          "f1": 0.09230769230769231,
+          "tn": 3174,
+          "fp": 4,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.1037593984962406,
+          "recall": 0.575,
+          "f1": 0.17579617834394903,
+          "tn": 2582,
+          "fp": 596,
+          "fn": 51,
+          "tp": 69,
+          "predicted_doublets": 665
+        }
+      },
+      "threshold": 0.6595947777450204,
+      "selected_genes": 1293,
+      "simulation_sha256": "17be034deb44cf0cd8251f16aedb696759b1e720538c27884ce0b777fd9a7a2c",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "current_serial",
+      "seed": 2,
+      "seconds": 1.4602210630109766,
+      "peak_rss_mib": 422.0546875,
+      "metrics": {
+        "auroc": 0.7297802601216699,
+        "average_precision": 0.2434276682482728,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6,
+          "recall": 0.05,
+          "f1": 0.09230769230769231,
+          "tn": 3174,
+          "fp": 4,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.1037593984962406,
+          "recall": 0.575,
+          "f1": 0.17579617834394903,
+          "tn": 2582,
+          "fp": 596,
+          "fn": 51,
+          "tp": 69,
+          "predicted_doublets": 665
+        }
+      },
+      "threshold": 0.6595947777450204,
+      "selected_genes": 1293,
+      "simulation_sha256": "17be034deb44cf0cd8251f16aedb696759b1e720538c27884ce0b777fd9a7a2c",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "optimized",
+      "seed": 2,
+      "seconds": 0.4673102280066814,
+      "peak_rss_mib": 290.28515625,
+      "metrics": {
+        "auroc": 0.7297802601216699,
+        "average_precision": 0.2434276682482728,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6,
+          "recall": 0.05,
+          "f1": 0.09230769230769231,
+          "tn": 3174,
+          "fp": 4,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.1037593984962406,
+          "recall": 0.575,
+          "f1": 0.17579617834394903,
+          "tn": 2582,
+          "fp": 596,
+          "fn": 51,
+          "tp": 69,
+          "predicted_doublets": 665
+        }
+      },
+      "threshold": 0.6595947777450204,
+      "selected_genes": 1293,
+      "simulation_sha256": "17be034deb44cf0cd8251f16aedb696759b1e720538c27884ce0b777fd9a7a2c",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 87,
+        "query_ids_sha256": "59b63446c56b3b98f417fe688a7ae318f812237b56fc45a2a045001ea3f3f17b",
+        "default_annoy_recall": 0.8233432112068966,
+        "high_recall_annoy_recall": 0.9759788074712645,
+        "default_simulated_fraction_mae": 0.021821120689655173,
+        "high_recall_simulated_fraction_mae": 0.005073635057471264,
+        "audit_seconds": 0.23759603301004972
+      }
+    },
+    {
+      "dataset": "pbmc-1A-dm",
+      "config": "exact",
+      "seed": 2,
+      "seconds": 0.8594755160011118,
+      "peak_rss_mib": 285.6171875,
+      "metrics": {
+        "auroc": 0.7294183973148731,
+        "average_precision": 0.2367717476156029,
+        "prevalence": 0.036385688295936934,
+        "classification": {
+          "precision": 0.6,
+          "recall": 0.05,
+          "f1": 0.09230769230769231,
+          "tn": 3174,
+          "fp": 4,
+          "fn": 114,
+          "tp": 6,
+          "predicted_doublets": 10
+        },
+        "fixed_threshold": {
+          "precision": 0.09176788124156546,
+          "recall": 0.5666666666666667,
+          "f1": 0.15795586527293845,
+          "tn": 2505,
+          "fp": 673,
+          "fn": 52,
+          "tp": 68,
+          "predicted_doublets": 741
+        }
+      },
+      "threshold": 0.6602172546317339,
+      "selected_genes": 1293,
+      "simulation_sha256": "17be034deb44cf0cd8251f16aedb696759b1e720538c27884ce0b777fd9a7a2c",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "original",
+      "seed": 0,
+      "seconds": 16.175228217005497,
+      "peak_rss_mib": 862.88671875,
+      "metrics": {
+        "auroc": 0.7783127558739575,
+        "average_precision": 0.5182433079178547,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.0011787819253438114,
+          "f1": 0.002354788069073783,
+          "tn": 12727,
+          "fp": 0,
+          "fn": 2542,
+          "tp": 3,
+          "predicted_doublets": 3
+        },
+        "fixed_threshold": {
+          "precision": 0.44638949671772427,
+          "recall": 0.5611001964636543,
+          "f1": 0.4972144846796657,
+          "tn": 10956,
+          "fp": 1771,
+          "fn": 1117,
+          "tp": 1428,
+          "predicted_doublets": 3199
+        }
+      },
+      "threshold": 0.8220599779191297,
+      "selected_genes": 452,
+      "simulation_sha256": "2252919431583beb4d4203b49a6fb3089f71e2f35dfa1692a69a5287513fa163",
+      "backend": "legacy",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "previous",
+      "seed": 0,
+      "seconds": 8.673998920014128,
+      "peak_rss_mib": 650.88671875,
+      "metrics": {
+        "auroc": 0.7783127558739575,
+        "average_precision": 0.5182433079178547,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.0011787819253438114,
+          "f1": 0.002354788069073783,
+          "tn": 12727,
+          "fp": 0,
+          "fn": 2542,
+          "tp": 3,
+          "predicted_doublets": 3
+        },
+        "fixed_threshold": {
+          "precision": 0.44638949671772427,
+          "recall": 0.5611001964636543,
+          "f1": 0.4972144846796657,
+          "tn": 10956,
+          "fp": 1771,
+          "fn": 1117,
+          "tp": 1428,
+          "predicted_doublets": 3199
+        }
+      },
+      "threshold": 0.8220599779191297,
+      "selected_genes": 452,
+      "simulation_sha256": "2252919431583beb4d4203b49a6fb3089f71e2f35dfa1692a69a5287513fa163",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "current_serial",
+      "seed": 0,
+      "seconds": 7.956126546996529,
+      "peak_rss_mib": 644.75,
+      "metrics": {
+        "auroc": 0.7783127558739575,
+        "average_precision": 0.5182433079178547,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.0011787819253438114,
+          "f1": 0.002354788069073783,
+          "tn": 12727,
+          "fp": 0,
+          "fn": 2542,
+          "tp": 3,
+          "predicted_doublets": 3
+        },
+        "fixed_threshold": {
+          "precision": 0.44638949671772427,
+          "recall": 0.5611001964636543,
+          "f1": 0.4972144846796657,
+          "tn": 10956,
+          "fp": 1771,
+          "fn": 1117,
+          "tp": 1428,
+          "predicted_doublets": 3199
+        }
+      },
+      "threshold": 0.8220599779191297,
+      "selected_genes": 452,
+      "simulation_sha256": "2252919431583beb4d4203b49a6fb3089f71e2f35dfa1692a69a5287513fa163",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "optimized",
+      "seed": 0,
+      "seconds": 1.4542693130060798,
+      "peak_rss_mib": 493.546875,
+      "metrics": {
+        "auroc": 0.7783127558739575,
+        "average_precision": 0.5182433079178547,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 1.0,
+          "recall": 0.0011787819253438114,
+          "f1": 0.002354788069073783,
+          "tn": 12727,
+          "fp": 0,
+          "fn": 2542,
+          "tp": 3,
+          "predicted_doublets": 3
+        },
+        "fixed_threshold": {
+          "precision": 0.44638949671772427,
+          "recall": 0.5611001964636543,
+          "f1": 0.4972144846796657,
+          "tn": 10956,
+          "fp": 1771,
+          "fn": 1117,
+          "tp": 1428,
+          "predicted_doublets": 3199
+        }
+      },
+      "threshold": 0.8220599779191297,
+      "selected_genes": 452,
+      "simulation_sha256": "2252919431583beb4d4203b49a6fb3089f71e2f35dfa1692a69a5287513fa163",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 186,
+        "query_ids_sha256": "da5e103c4368619976d6bd29de63c4c2704a8e5a53e5c8d5041816a9871d458f",
+        "default_annoy_recall": 0.8220871135752688,
+        "high_recall_annoy_recall": 0.9815818212365591,
+        "default_simulated_fraction_mae": 0.017084593413978496,
+        "high_recall_simulated_fraction_mae": 0.003423219086021505,
+        "audit_seconds": 0.6521947290020762
+      }
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "optimized",
+      "seed": 1,
+      "seconds": 1.5041933239990612,
+      "peak_rss_mib": 493.0703125,
+      "metrics": {
+        "auroc": 0.7766510040146384,
+        "average_precision": 0.5147792237293715,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 0.6341463414634146,
+          "recall": 0.37799607072691555,
+          "f1": 0.4736582964057115,
+          "tn": 12172,
+          "fp": 555,
+          "fn": 1583,
+          "tp": 962,
+          "predicted_doublets": 1517
+        },
+        "fixed_threshold": {
+          "precision": 0.4487017099430019,
+          "recall": 0.5567779960707269,
+          "f1": 0.4969314395931966,
+          "tn": 10986,
+          "fp": 1741,
+          "fn": 1128,
+          "tp": 1417,
+          "predicted_doublets": 3158
+        }
+      },
+      "threshold": 0.23059385979428643,
+      "selected_genes": 452,
+      "simulation_sha256": "0ae6022875f6c3a2f8ff309f2a52ea2a10f8afe49b3c4c06ff9c5460a6286333",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 186,
+        "query_ids_sha256": "da5e103c4368619976d6bd29de63c4c2704a8e5a53e5c8d5041816a9871d458f",
+        "default_annoy_recall": 0.8167842741935484,
+        "high_recall_annoy_recall": 0.9779800907258065,
+        "default_simulated_fraction_mae": 0.017000588037634407,
+        "high_recall_simulated_fraction_mae": 0.003685735887096775,
+        "audit_seconds": 0.7287922230025288
+      }
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "current_serial",
+      "seed": 1,
+      "seconds": 8.022698290995322,
+      "peak_rss_mib": 644.33984375,
+      "metrics": {
+        "auroc": 0.7766510040146384,
+        "average_precision": 0.5147792237293715,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 0.6341463414634146,
+          "recall": 0.37799607072691555,
+          "f1": 0.4736582964057115,
+          "tn": 12172,
+          "fp": 555,
+          "fn": 1583,
+          "tp": 962,
+          "predicted_doublets": 1517
+        },
+        "fixed_threshold": {
+          "precision": 0.4487017099430019,
+          "recall": 0.5567779960707269,
+          "f1": 0.4969314395931966,
+          "tn": 10986,
+          "fp": 1741,
+          "fn": 1128,
+          "tp": 1417,
+          "predicted_doublets": 3158
+        }
+      },
+      "threshold": 0.23059385979428643,
+      "selected_genes": 452,
+      "simulation_sha256": "0ae6022875f6c3a2f8ff309f2a52ea2a10f8afe49b3c4c06ff9c5460a6286333",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "previous",
+      "seed": 1,
+      "seconds": 8.266729506998672,
+      "peak_rss_mib": 649.42578125,
+      "metrics": {
+        "auroc": 0.7766510040146384,
+        "average_precision": 0.5147792237293715,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 0.6341463414634146,
+          "recall": 0.37799607072691555,
+          "f1": 0.4736582964057115,
+          "tn": 12172,
+          "fp": 555,
+          "fn": 1583,
+          "tp": 962,
+          "predicted_doublets": 1517
+        },
+        "fixed_threshold": {
+          "precision": 0.4487017099430019,
+          "recall": 0.5567779960707269,
+          "f1": 0.4969314395931966,
+          "tn": 10986,
+          "fp": 1741,
+          "fn": 1128,
+          "tp": 1417,
+          "predicted_doublets": 3158
+        }
+      },
+      "threshold": 0.23059385979428643,
+      "selected_genes": 452,
+      "simulation_sha256": "0ae6022875f6c3a2f8ff309f2a52ea2a10f8afe49b3c4c06ff9c5460a6286333",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "original",
+      "seed": 1,
+      "seconds": 8.530370363005204,
+      "peak_rss_mib": 861.640625,
+      "metrics": {
+        "auroc": 0.7766510040146384,
+        "average_precision": 0.5147792237293715,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 0.6341463414634146,
+          "recall": 0.37799607072691555,
+          "f1": 0.4736582964057115,
+          "tn": 12172,
+          "fp": 555,
+          "fn": 1583,
+          "tp": 962,
+          "predicted_doublets": 1517
+        },
+        "fixed_threshold": {
+          "precision": 0.4487017099430019,
+          "recall": 0.5567779960707269,
+          "f1": 0.4969314395931966,
+          "tn": 10986,
+          "fp": 1741,
+          "fn": 1128,
+          "tp": 1417,
+          "predicted_doublets": 3158
+        }
+      },
+      "threshold": 0.23059385979428643,
+      "selected_genes": 452,
+      "simulation_sha256": "0ae6022875f6c3a2f8ff309f2a52ea2a10f8afe49b3c4c06ff9c5460a6286333",
+      "backend": "legacy",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "original",
+      "seed": 2,
+      "seconds": 8.91157202400791,
+      "peak_rss_mib": 863.1015625,
+      "metrics": {
+        "auroc": 0.7772221641628498,
+        "average_precision": 0.5185128408572213,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 0.6785173978819969,
+          "recall": 0.3524557956777996,
+          "f1": 0.46392552366175327,
+          "tn": 12302,
+          "fp": 425,
+          "fn": 1648,
+          "tp": 897,
+          "predicted_doublets": 1322
+        },
+        "fixed_threshold": {
+          "precision": 0.4508485430675632,
+          "recall": 0.5532416502946955,
+          "f1": 0.49682427664079043,
+          "tn": 11012,
+          "fp": 1715,
+          "fn": 1137,
+          "tp": 1408,
+          "predicted_doublets": 3123
+        }
+      },
+      "threshold": 0.24264533912462363,
+      "selected_genes": 452,
+      "simulation_sha256": "20f31100cadf7715d3d2a4487be8832336c95ac0b8759fd1fe651e960f0ceb00",
+      "backend": "legacy",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "previous",
+      "seed": 2,
+      "seconds": 7.851090283002122,
+      "peak_rss_mib": 650.4921875,
+      "metrics": {
+        "auroc": 0.7772221641628498,
+        "average_precision": 0.5185128408572213,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 0.6785173978819969,
+          "recall": 0.3524557956777996,
+          "f1": 0.46392552366175327,
+          "tn": 12302,
+          "fp": 425,
+          "fn": 1648,
+          "tp": 897,
+          "predicted_doublets": 1322
+        },
+        "fixed_threshold": {
+          "precision": 0.4508485430675632,
+          "recall": 0.5532416502946955,
+          "f1": 0.49682427664079043,
+          "tn": 11012,
+          "fp": 1715,
+          "fn": 1137,
+          "tp": 1408,
+          "predicted_doublets": 3123
+        }
+      },
+      "threshold": 0.24236728688923054,
+      "selected_genes": 452,
+      "simulation_sha256": "20f31100cadf7715d3d2a4487be8832336c95ac0b8759fd1fe651e960f0ceb00",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "current_serial",
+      "seed": 2,
+      "seconds": 8.674861778999912,
+      "peak_rss_mib": 644.03125,
+      "metrics": {
+        "auroc": 0.7772221641628498,
+        "average_precision": 0.5185128408572213,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 0.6785173978819969,
+          "recall": 0.3524557956777996,
+          "f1": 0.46392552366175327,
+          "tn": 12302,
+          "fp": 425,
+          "fn": 1648,
+          "tp": 897,
+          "predicted_doublets": 1322
+        },
+        "fixed_threshold": {
+          "precision": 0.4508485430675632,
+          "recall": 0.5532416502946955,
+          "f1": 0.49682427664079043,
+          "tn": 11012,
+          "fp": 1715,
+          "fn": 1137,
+          "tp": 1408,
+          "predicted_doublets": 3123
+        }
+      },
+      "threshold": 0.24236728688923054,
+      "selected_genes": 452,
+      "simulation_sha256": "20f31100cadf7715d3d2a4487be8832336c95ac0b8759fd1fe651e960f0ceb00",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": null
+    },
+    {
+      "dataset": "pbmc-ch",
+      "config": "optimized",
+      "seed": 2,
+      "seconds": 1.5220785650017206,
+      "peak_rss_mib": 493.01953125,
+      "metrics": {
+        "auroc": 0.7772221641628498,
+        "average_precision": 0.5185128408572213,
+        "prevalence": 0.16664484023048717,
+        "classification": {
+          "precision": 0.6785173978819969,
+          "recall": 0.3524557956777996,
+          "f1": 0.46392552366175327,
+          "tn": 12302,
+          "fp": 425,
+          "fn": 1648,
+          "tp": 897,
+          "predicted_doublets": 1322
+        },
+        "fixed_threshold": {
+          "precision": 0.4508485430675632,
+          "recall": 0.5532416502946955,
+          "f1": 0.49682427664079043,
+          "tn": 11012,
+          "fp": 1715,
+          "fn": 1137,
+          "tp": 1408,
+          "predicted_doublets": 3123
+        }
+      },
+      "threshold": 0.24236728688923054,
+      "selected_genes": 452,
+      "simulation_sha256": "20f31100cadf7715d3d2a4487be8832336c95ac0b8759fd1fe651e960f0ceb00",
+      "backend": "c",
+      "warnings": [],
+      "neighbor_audit": {
+        "queries": 512,
+        "k": 186,
+        "query_ids_sha256": "da5e103c4368619976d6bd29de63c4c2704a8e5a53e5c8d5041816a9871d458f",
+        "default_annoy_recall": 0.808656754032258,
+        "high_recall_annoy_recall": 0.9771820396505377,
+        "default_simulated_fraction_mae": 0.019468245967741934,
+        "high_recall_simulated_fraction_mae": 0.0038537466397849454,
+        "audit_seconds": 0.7840497599972878
+      }
+    }
+  ],
+  "baseline_commits": {
+    "original": "67f8ecb",
+    "previous": "720da35"
+  },
+  "cpu": "AMD Ryzen 7 8845H w/ Radeon 780M Graphics"
+}

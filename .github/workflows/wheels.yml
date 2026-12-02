@@ -1,0 +1,37 @@
+name: Build distributable wheels
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and test repaired wheels
+        uses: pypa/cibuildwheel@v4.3.5
+        env:
+          CIBW_BUILD: 'cp310-* cp311-* cp312-* cp313-*'
+          CIBW_SKIP: '*-musllinux_*'
+          CIBW_ARCHS: auto64
+          CIBW_TEST_REQUIRES: pytest
+          CIBW_ENVIRONMENT: 'OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLBACKEND=Agg'
+          CIBW_TEST_COMMAND: >-
+            python -c "import scrublet; assert scrublet.get_backend() == 'c'" &&
+            python -m pytest -q "{project}/tests/test_backend.py" "{project}/tests/test_simulation.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error

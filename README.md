@@ -33,6 +33,49 @@ pip install -r requirements.txt
 pip install --upgrade .
 ```
 
+#### Native C acceleration:
+Source installs build an optional C extension for sparse moments, row
+normalization, and Bayesian doublet scoring. The existing Python API is unchanged;
+PCA/SVD and nearest-neighbor search continue to use scikit-learn and Annoy.
+A C compiler and Python development headers are required to build the extension.
+If compilation is unavailable, installation falls back to NumPy/SciPy.
+
+```python
+import scrublet as scr
+print(scr.get_backend())  # 'c' or 'python'
+```
+
+Set `SCRUBLET_DISABLE_NATIVE=1` before installation or import to select the Python
+backend. For tests and reproducible benchmarks, see
+[the acceleration notes](docs/acceleration.md).
+
+To enable parallel nearest-neighbor queries and centered sparse PCA:
+
+```python
+scrub = scr.Scrublet(counts_matrix, n_jobs=4)
+doublet_scores, predicted_doublets = scrub.scrub_doublets(memory_efficient=True)
+```
+
+`n_jobs` defaults to 1; `-1` uses available CPUs for queries. The optional
+`memory_efficient=True` path preserves centering and requires `svd_solver='arpack'`
+(the default). It keeps normalized counts sparse and projects cells in blocks.
+Repeated calls start from the owned original counts rather than filtering an
+already filtered matrix. Integer seeds preserve simulation sequences without
+changing NumPy's global random state.
+
+Doublet simulation now merges CSR parent rows directly into its CSC output to
+reduce peak memory. Seeded UMI subsampling retains the legacy storage-order path.
+The [experimental-label validation report](docs/biological_validation.md) compares
+three public cohorts across three seeds. Optimized observed scores and calls
+match the original on these cohorts; automatic thresholds can still have low
+recall and vary substantially between seeds. Check the score histogram and
+interpret calls in the context of the sample.
+
+Precompiled Linux/macOS/Windows wheel builds are configured in
+[the wheel workflow](.github/workflows/wheels.yml). It produces CI artifacts
+without publishing to PyPI. Runtime NumPy is required to be at least 1.23.5,
+consistent with the build requirements.
+
 #### Old versions:
 Previous versions can be found [here](./old_versions/).
 

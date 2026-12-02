@@ -1,0 +1,67 @@
+{
+  "workload": {
+    "cells": 50000,
+    "genes": 2000,
+    "density": 0.05,
+    "repeats": 3,
+    "worker": null,
+    "input": null
+  },
+  "input_nnz": 4324207,
+  "results": {
+    "legacy": {
+      "median_seconds": 0.30716631999530364,
+      "median_peak_rss_mib": 594.41796875,
+      "samples": [
+        {
+          "seconds": 0.302410404998227,
+          "peak_rss_mib": 594.76171875,
+          "sha256": "af8679545db44118910a0282fc909243a91956c1a4eb864cfe02ab8fb8582145",
+          "nnz": 16921298,
+          "dtype": "float64"
+        },
+        {
+          "seconds": 0.30716631999530364,
+          "peak_rss_mib": 593.11328125,
+          "sha256": "af8679545db44118910a0282fc909243a91956c1a4eb864cfe02ab8fb8582145",
+          "nnz": 16921298,
+          "dtype": "float64"
+        },
+        {
+          "seconds": 0.32013766599993687,
+          "peak_rss_mib": 594.41796875,
+          "sha256": "af8679545db44118910a0282fc909243a91956c1a4eb864cfe02ab8fb8582145",
+          "nnz": 16921298,
+          "dtype": "float64"
+        }
+      ]
+    },
+    "fused": {
+      "median_seconds": 0.3142047370056389,
+      "median_peak_rss_mib": 441.625,
+      "samples": [
+        {
+          "seconds": 0.30937029399501625,
+          "peak_rss_mib": 441.9609375,
+          "sha256": "af8679545db44118910a0282fc909243a91956c1a4eb864cfe02ab8fb8582145",
+          "nnz": 16921298,
+          "dtype": "float64"
+        },
+        {
+          "seconds": 0.3161267789982958,
+          "peak_rss_mib": 441.48046875,
+          "sha256": "af8679545db44118910a0282fc909243a91956c1a4eb864cfe02ab8fb8582145",
+          "nnz": 16921298,
+          "dtype": "float64"
+        },
+        {
+          "seconds": 0.3142047370056389,
+          "peak_rss_mib": 441.625,
+          "sha256": "af8679545db44118910a0282fc909243a91956c1a4eb864cfe02ab8fb8582145",
+          "nnz": 16921298,
+          "dtype": "float64"
+        }
+      ]
+    }
+  }
+}

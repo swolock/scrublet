@@ -5,6 +5,12 @@ import scipy.sparse
 from sklearn.decomposition import PCA,TruncatedSVD
 from sklearn.neighbors import NearestNeighbors
 import time
+from concurrent.futures import ThreadPoolExecutor as _ThreadPoolExecutor
+from operator import index as _index
+from joblib import effective_n_jobs as _effective_n_jobs
+from scipy.sparse.linalg import LinearOperator as _LinearOperator, svds as _svds
+from sklearn.utils.extmath import svd_flip as _svd_flip
+from . import _backend
 
 ########## PREPROCESSING PIPELINE
 
@@ -58,8 +64,8 @@ def pipeline_normalize_variance(self):
     return 
 
 def pipeline_zscore(self):
-    gene_means = self._E_obs_norm.mean(0)
-    gene_stdevs = np.sqrt(sparse_var(self._E_obs_norm))
+    gene_means, gene_variances = _backend.sparse_moments(self._E_obs_norm)
+    gene_stdevs = np.sqrt(gene_variances)
     self._E_obs_norm = np.array(sparse_zscore(self._E_obs_norm, gene_means, gene_stdevs))
     if self._E_sim_norm is not None:
         self._E_sim_norm = np.array(sparse_zscore(self._E_sim_norm, gene_means, gene_stdevs))
@@ -80,15 +86,70 @@ def pipeline_pca(self, n_prin_comps=50, random_state=0, svd_solver='arpack'):
     if scipy.sparse.issparse(self._E_obs_norm):
         X_obs = self._E_obs_norm.toarray()
     else:
-        X_obs = self._E_obs_norm
+        X_obs = np.asarray(self._E_obs_norm)
     if scipy.sparse.issparse(self._E_sim_norm):
         X_sim = self._E_sim_norm.toarray()
     else:
-        X_sim = self._E_sim_norm
+        X_sim = np.asarray(self._E_sim_norm)
 
     pca = PCA(n_components=n_prin_comps, random_state=random_state, svd_solver=svd_solver).fit(X_obs)
     self.set_manifold(pca.transform(X_obs), pca.transform(X_sim)) 
     return
+
+
+def pipeline_sparse_pca(self, n_prin_comps=30, normalize_variance=True,
+                        random_state=0):
+    """Centered ARPACK PCA without materializing a centered dense matrix.
+
+    Column scaling and centering are applied implicitly during matrix products.
+    Normalized count matrices remain sparse; only low-dimensional coordinates
+    and blocks of projected cells are dense.
+    """
+    observed = self._E_obs_norm
+    n_cells, n_genes = observed.shape
+    if not 1 <= n_prin_comps < min(observed.shape):
+        raise ValueError('n_prin_comps must be positive and smaller than both matrix dimensions')
+    means, variances = _backend.sparse_moments(observed)
+    if normalize_variance:
+        if not np.isfinite(variances).all() or (variances <= 0).any():
+            raise ValueError('PCA variance normalization requires positive gene variances')
+        scales = 1 / np.sqrt(variances)
+    else:
+        scales = np.ones(n_genes)
+    offset = means * scales
+
+    def matvec(vector):
+        vector = np.asarray(vector).reshape(-1)
+        return np.asarray(observed @ (scales * vector)).ravel() - offset @ vector
+
+    def rmatvec(vector):
+        vector = np.asarray(vector).reshape(-1)
+        return (np.asarray(observed.T @ vector).ravel() - means * vector.sum()) * scales
+
+    def matmat(vectors):
+        return observed @ (scales[:, None] * vectors) - (offset @ vectors)[None, :]
+
+    def rmatmat(vectors):
+        return (observed.T @ vectors - means[:, None] * vectors.sum(axis=0)) * scales[:, None]
+
+    operator = _LinearOperator((n_cells, n_genes), matvec=matvec, rmatvec=rmatvec,
+                               matmat=matmat, rmatmat=rmatmat, dtype=np.float64)
+    # Same initial-vector distribution and seed as sklearn's ARPACK PCA path.
+    initial = np.random.RandomState(random_state).uniform(-1, 1, min(observed.shape))
+    u, _, vt = _svds(operator, k=n_prin_comps, v0=initial)
+    _, vt = _svd_flip(u[:, ::-1], vt[::-1], u_based_decision=False)
+    components = vt * scales[None, :]
+    projection_offset = means @ components.T
+
+    def project(matrix):
+        matrix = matrix.tocsr()
+        result = np.empty((matrix.shape[0], n_prin_comps))
+        for start in range(0, matrix.shape[0], 1024):
+            stop = min(start + 1024, matrix.shape[0])
+            result[start:stop] = matrix[start:stop] @ components.T - projection_offset
+        return result
+
+    self.set_manifold(project(observed), project(self._E_sim_norm))
 
 def matrix_multiply(X, Y):
     if not type(X) == np.ndarray:
@@ -150,18 +211,12 @@ def make_genes_unique(orig_gene_list):
 def sparse_var(E, axis=0):
     ''' variance across the specified axis '''
 
-    mean_gene = E.mean(axis=axis).A.squeeze()
-    tmp = E.copy()
-    tmp.data **= 2
-    return tmp.mean(axis=axis).A.squeeze() - mean_gene ** 2
+    return _backend.sparse_moments(E, axis=axis)[1].squeeze()
 
 def sparse_multiply(E, a):
     ''' multiply each row of E by a scalar '''
 
-    nrow = E.shape[0]
-    w = scipy.sparse.lil_matrix((nrow, nrow))
-    w.setdiag(a)
-    return w * E
+    return _backend.scale_rows(E, a)
 
 def sparse_zscore(E, gene_mean=None, gene_stdev=None):
     ''' z-score normalize each column of E '''
@@ -174,11 +229,11 @@ def sparse_zscore(E, gene_mean=None, gene_stdev=None):
 
 def subsample_counts(E, rate, original_totals, random_seed=0):
     if rate < 1:
-        np.random.seed(random_seed)
-        E.data = np.random.binomial(np.round(E.data).astype(int), rate)
+        rng = np.random.RandomState(random_seed)
+        E.data = rng.binomial(np.round(E.data).astype(int), rate)
         current_totals = E.sum(1).A.squeeze()
         unsampled_orig_totals = original_totals - current_totals
-        unsampled_downsamp_totals = np.random.binomial(np.round(unsampled_orig_totals).astype(int), rate)
+        unsampled_downsamp_totals = rng.binomial(np.round(unsampled_orig_totals).astype(int), rate)
         final_downsamp_totals = current_totals + unsampled_downsamp_totals
     else:
         final_downsamp_totals = original_totals
@@ -219,14 +274,10 @@ def get_vscores(E, min_mean=0, nBins=50, fit_percentile=0.1, error_wt=1):
 
     ncell = E.shape[0]
 
-    mu_gene = E.mean(axis=0).A.squeeze()
+    mu_gene, var_gene = _backend.sparse_moments(E, axis=0)
     gene_ix = np.nonzero(mu_gene > min_mean)[0]
     mu_gene = mu_gene[gene_ix]
-
-    tmp = E[:,gene_ix]
-    tmp.data **= 2
-    var_gene = tmp.mean(axis=0).A.squeeze() - mu_gene ** 2
-    del tmp
+    var_gene = var_gene[gene_ix]
     FF_gene = var_gene / mu_gene
 
     data_x = np.log(mu_gene)
@@ -304,9 +355,8 @@ def tot_counts_norm(E, total_counts = None, exclude_dominant_frac = 1, included 
                 tots_use = E.sum(axis=1)
             else:
                 tots = E.sum(axis=1)
-                wtmp = scipy.sparse.lil_matrix((ncell, ncell))
-                wtmp.setdiag(1. / tots)
-                included = np.asarray(~(((wtmp * E) > exclude_dominant_frac).sum(axis=0) > 0))[0,:]
+                scaled = sparse_multiply(E, 1. / np.asarray(tots).ravel())
+                included = np.asarray(~((scaled > exclude_dominant_frac).sum(axis=0) > 0))[0,:]
                 tots_use = E[:,included].sum(axis = 1)
                 print('Excluded %i genes from normalization' %(np.sum(~included)))
         else:
@@ -317,9 +367,7 @@ def tot_counts_norm(E, total_counts = None, exclude_dominant_frac = 1, included 
     if target_total is None:
         target_total = np.mean(tots_use)
 
-    w = scipy.sparse.lil_matrix((ncell, ncell))
-    w.setdiag(float(target_total) / tots_use)
-    Enorm = w * E
+    Enorm = sparse_multiply(E, float(target_total) / np.asarray(tots_use).ravel())
 
     return Enorm.tocsc()
 
@@ -378,17 +426,36 @@ def preprocess_and_pca(E, total_counts_normalize=True, norm_exclude_abundant_gen
 
 ########## GRAPH CONSTRUCTION
 
-def get_knn_graph(X, k=5, dist_metric='euclidean', approx=False, return_edges=True, random_seed=0):
+def get_knn_graph(X, k=5, dist_metric='euclidean', approx=False, return_edges=True,
+                  random_seed=0, n_jobs=1, n_trees=10, search_k=-1):
     '''
-    Build k-nearest-neighbor graph
-    Return edge list and nearest neighbor matrix
+    Build k-nearest-neighbor graph, excluding each point's own index.
+
+    n_jobs controls query workers (1 is serial; -1 uses available CPUs).
+    Annoy construction retains its original threading policy. n_trees and
+    search_k control Annoy accuracy/work; their defaults preserve its settings.
+    Results are written in batches to a preallocated integer array.
     '''
 
     t0 = time.time()
+    X = np.asarray(X)
+    if X.ndim != 2 or X.shape[1] == 0:
+        raise ValueError('X must be a two-dimensional array with features')
+    if not np.issubdtype(X.dtype, np.number) or np.iscomplexobj(X) or not np.isfinite(X).all():
+        raise ValueError('X must contain finite real coordinates')
+    k = _index(k)
+    if not 1 <= k < X.shape[0]:
+        raise ValueError('k must be positive and smaller than the number of points')
+    if n_jobs is not None:
+        n_jobs = _index(n_jobs)
+    workers = _effective_n_jobs(n_jobs)
+    n_trees, search_k = _index(n_trees), _index(search_k)
+    if n_trees < 1 or (search_k != -1 and search_k < 1):
+        raise ValueError('n_trees must be positive; search_k must be positive or -1')
     if approx:
         try:
             from annoy import AnnoyIndex
-        except:
+        except ImportError:
             approx = False
             print('Could not find library "annoy" for approx. nearest neighbor search')
     if approx:
@@ -402,21 +469,18 @@ def get_knn_graph(X, k=5, dist_metric='euclidean', approx=False, return_edges=Tr
         annoy_index.set_seed(random_seed)
 
         for i in range(ncell):
-            annoy_index.add_item(i, list(X[i,:]))
-        annoy_index.build(10) # 10 trees
+            annoy_index.add_item(i, X[i, :].tolist())
+        annoy_index.build(n_trees)
 
-        knn = []
-        for iCell in range(ncell):
-            knn.append(annoy_index.get_nns_by_item(iCell, k + 1)[1:])
-        knn = np.array(knn, dtype=int)
+        knn = _query_annoy(annoy_index, ncell, k, workers, search_k)
 
     else:
         #print('Using sklearn NearestNeighbors')
 
         if dist_metric == 'cosine':
-            nbrs = NearestNeighbors(n_neighbors=k, metric=dist_metric, algorithm='brute').fit(X)
+            nbrs = NearestNeighbors(n_neighbors=k, metric=dist_metric, algorithm='brute', n_jobs=n_jobs).fit(X)
         else:
-            nbrs = NearestNeighbors(n_neighbors=k, metric=dist_metric).fit(X)
+            nbrs = NearestNeighbors(n_neighbors=k, metric=dist_metric, n_jobs=n_jobs).fit(X)
         knn = nbrs.kneighbors(return_distance=False)
 
     if return_edges:
@@ -429,6 +493,35 @@ def get_knn_graph(X, k=5, dist_metric='euclidean', approx=False, return_edges=Tr
         #print('kNN graph built in %.3f sec' %(t_elapse))
 
         return links, knn
+    return knn
+
+
+def _query_annoy(index, n_points, k, workers=1, search_k=-1):
+    """Query a built, read-only index; workers write disjoint output rows."""
+    knn = np.empty((n_points, k), dtype=np.intp)
+    batch_size = 256
+
+    def query_batch(start):
+        for i in range(start, min(start + batch_size, n_points)):
+            candidates = index.get_nns_by_item(i, k + 1, search_k=search_k)
+            if candidates and candidates[0] == i:
+                neighbors = candidates[1:k + 1]
+            else:
+                # With tied/identical coordinates, self need not be first.
+                neighbors = [j for j in candidates if j != i][:k]
+            if len(neighbors) != k:
+                raise ValueError('Annoy returned too few neighbors; increase search_k')
+            knn[i] = neighbors
+
+    starts = range(0, n_points, batch_size)
+    workers = min(workers, len(starts))
+    if workers == 1:
+        for start in starts:
+            query_batch(start)
+    else:
+        with _ThreadPoolExecutor(max_workers=workers) as pool:
+            for _ in pool.map(query_batch, starts):
+                pass
     return knn
 
 def build_adj_mat(edges, n_nodes):

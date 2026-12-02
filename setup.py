@@ -1,4 +1,7 @@
+import os
+
 import setuptools
+import numpy
 
 with open("README.md", "r") as fh:
     long_description = fh.read()
@@ -14,5 +17,14 @@ setuptools.setup(
     author = 'Samuel L. Wolock',
     author_email = 'swolock@gmail.com',
     url = 'https://github.com/swolock/scrublet',
-    install_requires=['cython', 'numpy', 'scipy', 'scikit-learn', 'scikit-image', 'matplotlib', 'annoy', 'numba', 'pandas', 'umap-learn'],
+    ext_modules=[] if os.environ.get('SCRUBLET_DISABLE_NATIVE') == '1' else [
+        setuptools.Extension(
+            'scrublet._native',
+            sources=['src/scrublet/_native.c'],
+            include_dirs=[numpy.get_include()],
+            optional=True,
+        ),
+    ],
+    extras_require={'test': ['pytest']},
+    install_requires=['cython', 'numpy>=1.23.5', 'scipy', 'scikit-learn', 'scikit-image', 'matplotlib', 'annoy', 'numba', 'pandas', 'umap-learn'],
     )
